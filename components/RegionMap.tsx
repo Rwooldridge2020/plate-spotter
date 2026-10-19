@@ -62,7 +62,7 @@ export function RegionMap({
             key={`${id}-${i}`}
             d={d}
             fill={STATE_COLORS[regionStates[id] ?? "unseen"]}
-            stroke="#FFFFFF"
+            stroke="#000000"
             strokeWidth={2}
             onPress={() => onRegionPress(id)}
           />

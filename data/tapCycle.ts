@@ -19,6 +19,8 @@ export function nextPlateState(current: PlateState): PlateState {
       return "both";
     case "both":
       return "unseen";
+    default:
+      throw new Error(`Invalid PlateState: ${current}`);
   }
 }
 

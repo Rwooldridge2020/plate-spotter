@@ -21,6 +21,12 @@ describe("nextPlateState", () => {
   it("advances both → unseen (clear)", () => {
     expect(nextPlateState("both")).toBe("unseen");
   });
+
+  it("throws on an invalid state", () => {
+    expect(() => nextPlateState("unknown" as PlateState)).toThrow(
+      "Invalid PlateState"
+    );
+  });
 });
 
 describe("advanceRegion", () => {

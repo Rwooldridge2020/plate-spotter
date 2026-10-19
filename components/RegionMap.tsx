@@ -30,17 +30,16 @@ export interface RegionMapProps {
   height?: number | string;
 }
 
-// Alaska/Hawaii insets (standard cartographic practice, per Ryan's layout:
-// AK bottom-left below the mainland's west coast, HI to the RIGHT of AK,
-// both sitting near the bottom edge below the mainland US). AK in true
+// Alaska/Hawaii insets (per Ryan's layout: tucked underneath where Baja
+// California and Mexico belong — below the southwestern US). AK in true
 // position overlaps Canada's band and HI is a tiny sliver, so both are
 // repositioned. For source bbox (x1,y1)-(x2,y2), scale s, target
 // top-left (tx,ty): transform = translate(tx - s*x1, ty - s*y1) scale(s).
-//   AK: source bbox (542,165)-(1115,772), s=0.3  -> ~172x182 at (80,1500)
-//   HI: source bbox (1,1202)-(86,1355),   s=1.3  -> ~111x199 at (370,1520)
+//   AK: source bbox (542,165)-(1115,772), s=0.3  -> ~172x182 at (930,1530)
+//   HI: source bbox (1,1202)-(86,1355),   s=1.3  -> ~111x199 at (1130,1540)
 const INSET_TRANSFORMS: Record<string, string> = {
-  AK: "translate(-82.6,1450.5) scale(0.3)",
-  HI: "translate(368.7,-42.6) scale(1.3)",
+  AK: "translate(767.4,1480.5) scale(0.3)",
+  HI: "translate(1128.7,-22.6) scale(1.3)",
 };
 
 export function RegionMap({

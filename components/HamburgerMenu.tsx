@@ -1,12 +1,13 @@
-// Minimal hamburger menu (Task 15).
+// Minimal hamburger menu (Task 15; Share entry added by Task 16).
 //
-// A ☰ button for the top bar with a small dropdown: Reset Trip, an
-// About / How Scoring Works entry, and a disabled Theme placeholder
-// (future theme selector — deliberately not functional yet, per the
-// task spec). The dropdown is anchored to the button and floats above
-// the screen content; App renders a backdrop that closes it on any
-// outside tap. This component owns no app state beyond open/closed,
-// which App controls so menu actions can coordinate with the screen.
+// A ☰ button for the top bar with a small dropdown: Reset Trip, Share
+// Map, an About / How Scoring Works entry, and a disabled Theme
+// placeholder (future theme selector — deliberately not functional
+// yet, per the task spec). The dropdown is anchored to the button and
+// floats above the screen content; App renders a backdrop that closes
+// it on any outside tap. This component owns no app state beyond
+// open/closed, which App controls so menu actions can coordinate with
+// the screen.
 
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -18,6 +19,8 @@ export interface HamburgerMenuProps {
   onToggle: () => void;
   /** Closes the dropdown, then resets the trip. */
   onResetTrip: () => void;
+  /** Closes the dropdown, then shares the map image. */
+  onShare: () => void;
   /** Closes the dropdown, then opens the About screen. */
   onAbout: () => void;
 }
@@ -26,6 +29,7 @@ export function HamburgerMenu({
   open,
   onToggle,
   onResetTrip,
+  onShare,
   onAbout,
 }: HamburgerMenuProps) {
   return (
@@ -48,6 +52,14 @@ export function HamburgerMenu({
             accessibilityLabel="Reset Trip"
           >
             <Text style={styles.itemText}>Reset Trip</Text>
+          </Pressable>
+          <Pressable
+            onPress={onShare}
+            style={styles.item}
+            accessibilityRole="button"
+            accessibilityLabel="Share map"
+          >
+            <Text style={styles.itemText}>Share Map</Text>
           </Pressable>
           <Pressable
             onPress={onAbout}

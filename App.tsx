@@ -6,7 +6,11 @@
 // Task 13: Reset Trip (full reset to gray, High Score unchanged).
 // Task 14: local persistence via AsyncStorage.
 // Task 15: hamburger menu (Reset Trip, About, theme placeholder).
+// Task 16: Share Map — view-shot capture of the map with a Current Trip
+// score badge overlaid (badge renders only during capture), shared as a
+// PNG through expo-sharing's native share sheet.
 // Task 18: light haptic tap feedback via expo-haptics; no sound.
+// Task 19: color key below the map, above the compact state list.
 //
 // App owns the trip's region state. Every tap — on the SVG map, the
 // compact list, or the full list — routes through advanceRegion
@@ -25,21 +29,29 @@
 // High Score is untouched. State is persisted locally with
 // AsyncStorage after every change (data/storage.ts) and restored on
 // launch, so the trip and High Score survive a full app restart.
+// Share Map (hamburger menu) captures the map on-device with
+// react-native-view-shot — the Current Trip score badge renders only
+// during the capture — and opens the native share sheet via
+// expo-sharing; from List view it switches to Map first. No upload.
 
 import { StatusBar } from "expo-status-bar";
 import * as Haptics from "expo-haptics";
-import { useEffect, useMemo, useState } from "react";
+import * as Sharing from "expo-sharing";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { captureRef } from "react-native-view-shot";
 import { AboutScreen } from "./components/AboutScreen";
 import { BonusPopup } from "./components/BonusPopup";
 import { CompactRegionList } from "./components/CompactRegionList";
 import { HamburgerMenu } from "./components/HamburgerMenu";
+import { MapLegend } from "./components/MapLegend";
 import { RegionListView } from "./components/RegionListView";
 import { RegionMap } from "./components/RegionMap";
 import { ScorePanel } from "./components/ScorePanel";
@@ -70,6 +82,12 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [aboutVisible, setAboutVisible] = useState(false);
+  // Task 16: the map container is the view-shot capture target; the
+  // score badge renders only while a capture is in flight, and a share
+  // requested from List view is deferred until the Map is on screen.
+  const mapCaptureRef = useRef<ComponentRef<typeof View>>(null);
+  const [capturing, setCapturing] = useState(false);
+  const pendingShareRef = useRef(false);
 
   const regionStates = useMemo<Record<string, PlateState>>(
     () =>
@@ -177,6 +195,69 @@ export default function App() {
     setAboutVisible(true);
   };
 
+  // Task 16: capture the map (score badge visible only for the capture)
+  // and open the native share sheet with the PNG. Fully on-device.
+  const shareMap = async () => {
+    if (!mapCaptureRef.current) return;
+    setCapturing(true);
+    try {
+      // Two frames so the score badge is committed before the capture.
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => resolve())
+        )
+      );
+      const uri = await captureRef(mapCaptureRef, {
+        format: "png",
+        quality: 1,
+      });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, {
+          mimeType: "image/png",
+          dialogTitle: "Share my Plate Spotter map",
+        });
+        return;
+      }
+      throw new Error("Image sharing is not available here");
+    } catch {
+      // Fallback where image sharing can't run (e.g. a browser without
+      // file sharing): share the trip summary as text rather than
+      // dropping the tap on the floor.
+      try {
+        await Share.share({
+          message: `Plate Spotter — Current Trip: ${currentScore} points, ${uniqueRegionCount} regions spotted.`,
+        });
+      } catch {
+        // Sharing is best-effort; never crash over it.
+      }
+    } finally {
+      setCapturing(false);
+    }
+  };
+
+  const handleMenuShare = () => {
+    setMenuOpen(false);
+    if (view !== "map") {
+      // The capture needs the map on screen: switch first, share once
+      // the Map view has rendered (see the effect below).
+      pendingShareRef.current = true;
+      setView("map");
+      return;
+    }
+    void shareMap();
+  };
+
+  // Completes a Share requested from List view once the Map is showing.
+  useEffect(() => {
+    if (view !== "map" || !pendingShareRef.current) return;
+    pendingShareRef.current = false;
+    const timer = setTimeout(() => void shareMap(), 400);
+    return () => clearTimeout(timer);
+    // shareMap is intentionally re-created per render; the share is
+    // triggered by the view change only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+
   return (
     <View style={styles.container}>
       {menuOpen && (
@@ -192,6 +273,7 @@ export default function App() {
             open={menuOpen}
             onToggle={() => setMenuOpen((value) => !value)}
             onResetTrip={handleMenuResetTrip}
+            onShare={handleMenuShare}
             onAbout={handleMenuAbout}
           />
           <Text style={styles.title}>Plate Spotter</Text>
@@ -230,12 +312,20 @@ export default function App() {
       <View style={styles.body}>
         {view === "map" ? (
           <>
-            <View style={styles.map}>
+            <View style={styles.map} ref={mapCaptureRef} collapsable={false}>
               <RegionMap
                 regionStates={regionStates}
                 onRegionPress={handleRegionPress}
               />
+              {capturing && (
+                <View style={styles.shareBadge} pointerEvents="none">
+                  <Text style={styles.shareBadgeText}>
+                    Plate Spotter — Current Trip: {currentScore}
+                  </Text>
+                </View>
+              )}
             </View>
+            <MapLegend />
             <ScrollView style={styles.list}>
               <CompactRegionList
                 regionStates={regionStates}
@@ -317,6 +407,20 @@ const styles = StyleSheet.create({
   },
   map: {
     flex: 1,
+  },
+  shareBadge: {
+    position: "absolute",
+    left: 12,
+    bottom: 12,
+    backgroundColor: "rgba(0, 0, 0, 0.65)",
+    borderRadius: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  shareBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "bold",
   },
   list: {
     maxHeight: "40%",

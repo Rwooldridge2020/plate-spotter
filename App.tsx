@@ -3,6 +3,7 @@
 // Task 10: Map/List toggle in the top bar.
 // Task 11: Trip/Score panel (Current Trip + High Score).
 // Task 12: hidden bonus pop-up notifications.
+// Task 13: Reset Trip (full reset to gray, High Score unchanged).
 //
 // App owns the trip's region state. Every tap — on the SVG map, the
 // compact list, or the full list — routes through advanceRegion
@@ -16,7 +17,9 @@
 // never lowered (a Reset Trip must not touch it). Each tap also runs
 // bonus detection (data/bonuses.ts): newly earned bonuses queue a brief
 // pop-up with the exact Game Rules text; lost bonuses show nothing.
-// Persistence lands in a later task.
+// Reset Trip restores every region to unseen (score and count derive
+// back to 0, bonuses become earnable again) and clears queued pop-ups;
+// High Score is untouched. Persistence lands in a later task.
 
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
@@ -109,6 +112,14 @@ export default function App() {
     }
   };
 
+  // Reset Trip: every region back to unseen, no confirmation dialog.
+  // Bonuses derive from region state, so they become earnable again;
+  // High Score is deliberately not touched.
+  const handleResetTrip = () => {
+    setRegions(initialRegions());
+    setPopupQueue([]);
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
@@ -142,6 +153,7 @@ export default function App() {
         currentScore={currentScore}
         highScore={highScore}
         uniqueRegionCount={uniqueRegionCount}
+        onResetTrip={handleResetTrip}
       />
       <View style={styles.body}>
         {view === "map" ? (

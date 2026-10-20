@@ -1,4 +1,4 @@
-// Trip/Score panel (Task 11).
+// Trip/Score panel (Task 11; Reset Trip button added by Task 13).
 //
 // Shows Current Trip score, High Score, the unique region count this
 // trip, and a next-milestone indicator for the count-based every-10
@@ -7,9 +7,11 @@
 // updates immediately on every region change. Hidden geographic bonus
 // groups are never listed or tracked here (Game Rules: bonuses stay
 // hidden); only the every-10 milestone is indicated, per the task spec.
+// The Reset Trip button fires immediately — no confirmation dialog,
+// per the dead-simple design rule.
 
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   EVERY_TEN_BONUS_INTERVAL,
   EVERY_TEN_BONUS_POINTS,
@@ -22,12 +24,15 @@ export interface ScorePanelProps {
   highScore: number;
   /** Regions with at least one plate marked this trip. */
   uniqueRegionCount: number;
+  /** When provided, a Reset Trip button is shown. Fires immediately. */
+  onResetTrip?: () => void;
 }
 
 export function ScorePanel({
   currentScore,
   highScore,
   uniqueRegionCount,
+  onResetTrip,
 }: ScorePanelProps) {
   const nextMilestone =
     (Math.floor(uniqueRegionCount / EVERY_TEN_BONUS_INTERVAL) + 1) *
@@ -50,10 +55,22 @@ export function ScorePanel({
           <Text style={styles.value}>{uniqueRegionCount}</Text>
         </View>
       </View>
-      <Text style={styles.milestone}>
-        Next milestone: {nextMilestone} regions (+{EVERY_TEN_BONUS_POINTS}) —{" "}
-        {regionsToGo} to go
-      </Text>
+      <View style={styles.footer}>
+        <Text style={styles.milestone}>
+          Next milestone: {nextMilestone} regions (+{EVERY_TEN_BONUS_POINTS})
+          — {regionsToGo} to go
+        </Text>
+        {onResetTrip && (
+          <Pressable
+            onPress={onResetTrip}
+            style={styles.resetButton}
+            accessibilityRole="button"
+            accessibilityLabel="Reset Trip"
+          >
+            <Text style={styles.resetText}>Reset Trip</Text>
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 }
@@ -82,10 +99,27 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "bold",
   },
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 4,
+  },
   milestone: {
     fontSize: 12,
     color: "#666666",
-    textAlign: "center",
-    marginTop: 4,
+    flex: 1,
+  },
+  resetButton: {
+    borderWidth: 1,
+    borderColor: "#999999",
+    borderRadius: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    marginLeft: 8,
+  },
+  resetText: {
+    fontSize: 12,
+    color: "#333333",
   },
 });

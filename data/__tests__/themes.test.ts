@@ -6,6 +6,7 @@ import {
   DEFAULT_THEME,
   FALL_THEME,
   THEMES,
+  themeById,
   type ThemeFill,
 } from "../themes";
 import type { PlateState } from "../regions";
@@ -51,5 +52,13 @@ describe("theme definitions", () => {
       return fill.kind === "pattern" ? fill.image : null;
     });
     expect(new Set(images).size).toBe(PLATE_STATES.length);
+  });
+
+  it("themeById resolves stored ids and falls back to Default", () => {
+    expect(themeById("fall")).toBe(FALL_THEME);
+    expect(themeById("default")).toBe(DEFAULT_THEME);
+    expect(themeById(undefined)).toBe(DEFAULT_THEME);
+    expect(themeById(null)).toBe(DEFAULT_THEME);
+    expect(themeById("no-such-theme")).toBe(DEFAULT_THEME);
   });
 });

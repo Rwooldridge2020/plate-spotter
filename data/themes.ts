@@ -56,3 +56,9 @@ export const FALL_THEME: MapTheme = {
 };
 
 export const THEMES: MapTheme[] = [DEFAULT_THEME, FALL_THEME];
+
+/** Resolves a stored theme id to a theme; anything unknown (or a save
+ *  from before themes existed) gets the Default theme. */
+export function themeById(id: string | undefined | null): MapTheme {
+  return THEMES.find((theme) => theme.id === id) ?? DEFAULT_THEME;
+}

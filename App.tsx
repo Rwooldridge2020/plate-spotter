@@ -19,6 +19,8 @@
 // Task 26: count text uses the singular at exactly 1 ("1 region
 // spotted", "1 State") in the share footer, the fallback share text,
 // and the milestone pop-up template.
+// Task 29: the hamburger menu's Theme entry opens a theme picker;
+// switching applies live (no trip reset) and the choice persists.
 // Task 18: light haptic tap feedback via expo-haptics; no sound.
 // Task 19: color key below the map, above the compact state list.
 // Task 24: Google Maps-style + / - zoom buttons on the map, with
@@ -87,7 +89,7 @@ import { REGIONS, type PlateState, type Region } from "./data/regions";
 import { computeScore, countUniqueMarkedRegions } from "./data/score";
 import { loadPersistedData, savePersistedData } from "./data/storage";
 import { advanceRegion } from "./data/tapCycle";
-import { DEFAULT_THEME, type MapTheme } from "./data/themes";
+import { DEFAULT_THEME, THEMES, themeById, type MapTheme } from "./data/themes";
 
 type ViewMode = "map" | "list";
 
@@ -149,9 +151,9 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [aboutVisible, setAboutVisible] = useState(false);
-  // Task 28: the active map theme. Task 29 wires the picker and
-  // persistence; until then the app runs on the Default theme.
-  const [theme] = useState<MapTheme>(DEFAULT_THEME);
+  // Task 28: the active map theme. Task 29: the picker (hamburger
+  // menu) sets it and it persists with the rest of the save data.
+  const [theme, setTheme] = useState<MapTheme>(DEFAULT_THEME);
   // Task 16: the map container is the view-shot capture target; the
   // Task 25 stats footer renders only while a capture is in flight,
   // and a share requested from List view is deferred until the Map is
@@ -238,6 +240,7 @@ export default function App() {
       if (!cancelled && persisted) {
         setRegions(buildRegions(persisted));
         setHighScore(persisted.highScore);
+        setTheme(themeById(persisted.themeId));
       }
       if (!cancelled) {
         setLoaded(true);
@@ -252,8 +255,8 @@ export default function App() {
   // loaded, so the initial empty state can't overwrite it on launch.
   useEffect(() => {
     if (!loaded) return;
-    void savePersistedData(toPersistedData(highScore, regions));
-  }, [loaded, regions, highScore]);
+    void savePersistedData(toPersistedData(highScore, regions, theme.id));
+  }, [loaded, regions, highScore, theme]);
 
   // Show queued bonus pop-ups one at a time, auto-dismissing each.
   useEffect(() => {
@@ -315,6 +318,14 @@ export default function App() {
   const handleMenuAbout = () => {
     setMenuOpen(false);
     setAboutVisible(true);
+  };
+
+  // Task 29: switching themes re-skins the map in place — regions,
+  // score, and zoom are untouched — and the save effect above stores
+  // the choice for the next launch.
+  const handleMenuSelectTheme = (id: string) => {
+    setMenuOpen(false);
+    setTheme(themeById(id));
   };
 
   // Task 16: capture the map (Task 25 stats footer visible only for
@@ -410,6 +421,9 @@ export default function App() {
             onResetTrip={handleMenuResetTrip}
             onShare={handleMenuShare}
             onAbout={handleMenuAbout}
+            themes={THEMES}
+            activeThemeId={theme.id}
+            onSelectTheme={handleMenuSelectTheme}
           />
           <Text style={styles.title}>Plate Spotter</Text>
         </View>

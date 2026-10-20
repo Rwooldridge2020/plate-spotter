@@ -20,6 +20,9 @@ export interface PersistedData {
   highScore: number;
   /** PlateState per region ID; regions at "unseen" may be omitted. */
   regionStates: Record<string, PlateState>;
+  /** Active map theme id (Task 29). Absent in saves from before
+   *  themes existed; those load as the Default theme. */
+  themeId?: string;
 }
 
 const PLATE_STATES: readonly string[] = ["unseen", "car", "truck", "both"];
@@ -72,13 +75,18 @@ export function parsePersisted(json: string | null): PersistedData | null {
       }
     }
   }
-  return { highScore, regionStates };
+  const themeId =
+    typeof record.themeId === "string" && record.themeId.length > 0
+      ? record.themeId
+      : undefined;
+  return { highScore, regionStates, ...(themeId ? { themeId } : {}) };
 }
 
 /** Extracts the persistable shape from the app's live state. */
 export function toPersistedData(
   highScore: number,
-  regions: Record<string, Region>
+  regions: Record<string, Region>,
+  themeId?: string
 ): PersistedData {
   const regionStates: Record<string, PlateState> = {};
   for (const region of Object.values(regions)) {
@@ -86,7 +94,7 @@ export function toPersistedData(
       regionStates[region.id] = region.state;
     }
   }
-  return { highScore, regionStates };
+  return { highScore, regionStates, ...(themeId ? { themeId } : {}) };
 }
 
 /** Rebuilds full Region records from persisted states over the seed data. */

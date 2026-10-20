@@ -24,6 +24,24 @@ describe("serialize/parse round trip", () => {
     const data: PersistedData = { highScore: 0, regionStates: {} };
     expect(parsePersisted(serializePersisted(data))).toEqual(data);
   });
+
+  // Task 29: the active theme id rides along in the same record.
+  it("restores the theme id", () => {
+    const data: PersistedData = {
+      highScore: 10,
+      regionStates: {},
+      themeId: "fall",
+    };
+    expect(parsePersisted(serializePersisted(data))).toEqual(data);
+  });
+
+  it("loads a pre-theme save with no theme id", () => {
+    const legacy = JSON.stringify({ highScore: 50, regionStates: {} });
+    expect(parsePersisted(legacy)).toEqual({
+      highScore: 50,
+      regionStates: {},
+    });
+  });
 });
 
 describe("parsePersisted defensive parsing", () => {

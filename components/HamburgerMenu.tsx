@@ -1,16 +1,18 @@
 // Minimal hamburger menu (Task 15; Share entry added by Task 16).
 //
 // A ☰ button for the top bar with a small dropdown: Reset Trip, Share
-// Map, an About / How Scoring Works entry, and a disabled Theme
-// placeholder (future theme selector — deliberately not functional
-// yet, per the task spec). The dropdown is anchored to the button and
-// floats above the screen content; App renders a backdrop that closes
-// it on any outside tap. This component owns no app state beyond
-// open/closed, which App controls so menu actions can coordinate with
-// the screen.
+// Map, an About / How Scoring Works entry, and a Theme entry. Task 29
+// made Theme functional: it expands in place to list the themes, and
+// picking one applies it immediately (App owns the theme state). The
+// dropdown is anchored to the button and floats above the screen
+// content; App renders a backdrop that closes it on any outside tap.
+// This component owns no app state beyond open/closed (App controls
+// it, so menu actions can coordinate with the screen) and whether the
+// Theme section is expanded.
 
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { MapTheme } from "../data/themes";
 
 export interface HamburgerMenuProps {
   /** Whether the dropdown is open. */
@@ -23,6 +25,12 @@ export interface HamburgerMenuProps {
   onShare: () => void;
   /** Closes the dropdown, then opens the About screen. */
   onAbout: () => void;
+  /** Task 29: themes the picker lists. */
+  themes: MapTheme[];
+  /** Task 29: the currently active theme's id (checkmarked). */
+  activeThemeId: string;
+  /** Task 29: closes the dropdown, then applies the chosen theme. */
+  onSelectTheme: (id: string) => void;
 }
 
 export function HamburgerMenu({
@@ -31,7 +39,20 @@ export function HamburgerMenu({
   onResetTrip,
   onShare,
   onAbout,
+  themes,
+  activeThemeId,
+  onSelectTheme,
 }: HamburgerMenuProps) {
+  const [themeExpanded, setThemeExpanded] = useState(false);
+  // Reopen on the top-level list every time: when the dropdown closes,
+  // forget the expansion. (State adjusted during render, per React's
+  // guidance, rather than in an effect.)
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open) setThemeExpanded(false);
+  }
+
   return (
     <View style={styles.anchor}>
       <Pressable
@@ -69,9 +90,42 @@ export function HamburgerMenu({
           >
             <Text style={styles.itemText}>About / How Scoring Works</Text>
           </Pressable>
-          <View style={[styles.item, styles.itemLast]} accessibilityElementsHidden>
-            <Text style={styles.itemTextDisabled}>Theme (coming soon)</Text>
-          </View>
+          <Pressable
+            onPress={() => setThemeExpanded((value) => !value)}
+            style={[styles.item, !themeExpanded && styles.itemLast]}
+            accessibilityRole="button"
+            accessibilityLabel="Theme"
+            accessibilityState={{ expanded: themeExpanded }}
+          >
+            <Text style={styles.itemText}>
+              Theme {themeExpanded ? "▾" : "▸"}
+            </Text>
+          </Pressable>
+          {themeExpanded &&
+            themes.map((theme, index) => {
+              const active = theme.id === activeThemeId;
+              return (
+                <Pressable
+                  key={theme.id}
+                  onPress={() => onSelectTheme(theme.id)}
+                  style={[
+                    styles.item,
+                    styles.themeItem,
+                    index === themes.length - 1 && styles.itemLast,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Theme: ${theme.name}`}
+                  accessibilityState={{ selected: active }}
+                >
+                  <Text
+                    style={[styles.itemText, active && styles.itemTextActive]}
+                  >
+                    {active ? "✓ " : "   "}
+                    {theme.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
         </View>
       )}
     </View>
@@ -120,8 +174,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: "#333333",
   },
-  itemTextDisabled: {
-    fontSize: 15,
-    color: "#999999",
+  itemTextActive: {
+    fontWeight: "bold",
+  },
+  themeItem: {
+    paddingLeft: 28,
   },
 });

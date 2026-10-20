@@ -1,6 +1,7 @@
 // Plate Spotter app root.
 // Task 8: map taps wired to the state engine.
 // Task 10: Map/List toggle in the top bar.
+// Task 11: Trip/Score panel (Current Trip + High Score).
 //
 // App owns the trip's region state. Every tap — on the SVG map, the
 // compact list, or the full list — routes through advanceRegion
@@ -8,11 +9,14 @@
 // props, so colors update live with no confirmation step. The region
 // state lives above the Map/List switch, so toggling views never loses
 // or resets it; both views always reflect the same underlying data.
-// Score, bonuses, and persistence land in later tasks; this state shape
-// (Record<regionId, Region>) is what they'll use.
+// Scores are derived from the region state on every render via the
+// score engine (data/score.ts) — never accumulated. High Score is kept
+// separately: it rises whenever the Current Trip score passes it and is
+// never lowered (a Reset Trip must not touch it). Bonuses and
+// persistence land in later tasks.
 
 import { StatusBar } from "expo-status-bar";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -23,7 +27,9 @@ import {
 import { CompactRegionList } from "./components/CompactRegionList";
 import { RegionListView } from "./components/RegionListView";
 import { RegionMap } from "./components/RegionMap";
+import { ScorePanel } from "./components/ScorePanel";
 import { REGIONS, type PlateState, type Region } from "./data/regions";
+import { computeScore, countUniqueMarkedRegions } from "./data/score";
 import { advanceRegion } from "./data/tapCycle";
 
 type ViewMode = "map" | "list";
@@ -38,6 +44,7 @@ export default function App() {
   const [regions, setRegions] =
     useState<Record<string, Region>>(initialRegions);
   const [view, setView] = useState<ViewMode>("map");
+  const [highScore, setHighScore] = useState(0);
 
   const regionStates = useMemo<Record<string, PlateState>>(
     () =>
@@ -46,6 +53,23 @@ export default function App() {
       ),
     [regions]
   );
+
+  const regionList = useMemo(() => Object.values(regions), [regions]);
+  const currentScore = useMemo(
+    () => computeScore(regionList),
+    [regionList]
+  );
+  const uniqueRegionCount = useMemo(
+    () => countUniqueMarkedRegions(regionList),
+    [regionList]
+  );
+
+  // High Score only ever rises: whenever the Current Trip passes it.
+  useEffect(() => {
+    if (currentScore > highScore) {
+      setHighScore(currentScore);
+    }
+  }, [currentScore, highScore]);
 
   const handleRegionPress = (id: string) => {
     setRegions((prev) => {
@@ -84,6 +108,11 @@ export default function App() {
           })}
         </View>
       </View>
+      <ScorePanel
+        currentScore={currentScore}
+        highScore={highScore}
+        uniqueRegionCount={uniqueRegionCount}
+      />
       {view === "map" ? (
         <>
           <View style={styles.map}>

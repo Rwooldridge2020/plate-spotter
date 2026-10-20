@@ -7,19 +7,44 @@
 //
 // Colors (Game Rules & Data, source of truth):
 //   unseen -> neutral light gray, car -> red, truck -> blue, both -> purple
+//
+// Task 28: fills come from the active theme (data/themes.ts). A theme
+// fill is a flat color or a PNG pattern; patterns are SVG <Pattern>
+// fills in userSpaceOnUse, i.e. one continuous tiled picture behind the
+// whole map — each region's shape crops the part behind it, and the
+// picture repeats for regions larger than one tile.
 
 import React from "react";
-import { Svg, Path, G, Rect } from "react-native-svg";
+import { Svg, Path, G, Rect, Defs, Pattern, Image as SvgImage } from "react-native-svg";
 import type { PlateState } from "../data/regions";
 import { MAP_VIEWBOX, REGION_PATHS } from "../data/mapPaths";
 import { IDENTITY_ZOOM, type MapZoom } from "../data/mapZoom";
+import { DEFAULT_THEME, type MapTheme } from "../data/themes";
 
+const PLATE_STATES: PlateState[] = ["unseen", "car", "truck", "both"];
+
+function defaultColor(state: PlateState): string {
+  const fill = DEFAULT_THEME.fills[state];
+  return fill.kind === "color" ? fill.color : "#D5D5D5";
+}
+
+// The Default theme's flat colors — the Game Rules palette. List views
+// keep using these as their state dots under every theme.
 export const STATE_COLORS: Record<PlateState, string> = {
-  unseen: "#D5D5D5",
-  car: "#E53935",
-  truck: "#1E88E5",
-  both: "#8E24AA",
+  unseen: defaultColor("unseen"),
+  car: defaultColor("car"),
+  truck: defaultColor("truck"),
+  both: defaultColor("both"),
 };
+
+// Pattern tile size in viewBox units. The theme PNGs are 512x763
+// (portrait), so the tile keeps that aspect: 240x358. One tile is
+// about as wide as Texas, so big regions show roughly one picture and
+// the tiling repeats beyond that.
+const PATTERN_TILE_WIDTH = 240;
+const PATTERN_TILE_HEIGHT = 358;
+
+const patternId = (state: PlateState) => `theme-pattern-${state}`;
 
 export interface RegionMapProps {
   /** Current PlateState per region ID; missing IDs render as unseen. */
@@ -32,6 +57,8 @@ export interface RegionMapProps {
    * map. Still purely presentational — App owns the zoom state.
    */
   zoom?: MapZoom;
+  /** Task 28: the active theme supplying every state's fill. */
+  theme?: MapTheme;
   /** Optional explicit size; defaults to filling the parent. */
   width?: number | string;
   height?: number | string;
@@ -69,6 +96,7 @@ export function RegionMap({
   regionStates,
   onRegionPress,
   zoom = IDENTITY_ZOOM,
+  theme = DEFAULT_THEME,
   width = "100%",
   height = "100%",
 }: RegionMapProps) {
@@ -76,6 +104,11 @@ export function RegionMap({
   const orderedIds = Object.keys(REGION_PATHS).sort((a, b) =>
     a === "DC" ? 1 : b === "DC" ? -1 : 0
   );
+
+  const fillFor = (state: PlateState): string => {
+    const fill = theme.fills[state];
+    return fill.kind === "pattern" ? `url(#${patternId(state)})` : fill.color;
+  };
 
   // Task 24: one transform on a wrapper group zooms the whole map —
   // mainland, inset boxes, and all. Hit-testing follows the transform,
@@ -87,13 +120,38 @@ export function RegionMap({
 
   return (
     <Svg viewBox={MAP_VIEWBOX} width={width} height={height}>
+      <Defs>
+        {PLATE_STATES.map((state) => {
+          const fill = theme.fills[state];
+          if (fill.kind !== "pattern") return null;
+          return (
+            <Pattern
+              key={state}
+              id={patternId(state)}
+              patternUnits="userSpaceOnUse"
+              patternContentUnits="userSpaceOnUse"
+              width={PATTERN_TILE_WIDTH}
+              height={PATTERN_TILE_HEIGHT}
+            >
+              <SvgImage
+                href={fill.image}
+                x={0}
+                y={0}
+                width={PATTERN_TILE_WIDTH}
+                height={PATTERN_TILE_HEIGHT}
+                preserveAspectRatio="none"
+              />
+            </Pattern>
+          );
+        })}
+      </Defs>
       <G transform={zoomTransform}>
         {orderedIds.map((id) => {
           const paths = REGION_PATHS[id].map((d, i) => (
             <Path
               key={`${id}-${i}`}
               d={d}
-              fill={STATE_COLORS[regionStates[id] ?? "unseen"]}
+              fill={fillFor(regionStates[id] ?? "unseen")}
               stroke="#000000"
               strokeWidth={2}
               onPress={() => onRegionPress(id)}

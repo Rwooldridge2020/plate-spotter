@@ -1,0 +1,55 @@
+// Task 28: theme definitions — every theme covers all four plate
+// states, the Default theme is exactly the Game Rules palette as flat
+// colors, and Fall patterns every state with a distinct image asset.
+
+import {
+  DEFAULT_THEME,
+  FALL_THEME,
+  THEMES,
+  type ThemeFill,
+} from "../themes";
+import type { PlateState } from "../regions";
+
+const PLATE_STATES: PlateState[] = ["unseen", "car", "truck", "both"];
+
+describe("theme definitions", () => {
+  it("every theme fills all four plate states", () => {
+    for (const theme of THEMES) {
+      for (const state of PLATE_STATES) {
+        expect(theme.fills[state]).toBeDefined();
+      }
+    }
+  });
+
+  it("theme ids are unique and names are present", () => {
+    const ids = THEMES.map((theme) => theme.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const theme of THEMES) {
+      expect(theme.name.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("Default theme is the Game Rules palette as flat colors", () => {
+    const expected: Record<PlateState, string> = {
+      unseen: "#D5D5D5",
+      car: "#E53935",
+      truck: "#1E88E5",
+      both: "#8E24AA",
+    };
+    for (const state of PLATE_STATES) {
+      expect(DEFAULT_THEME.fills[state]).toEqual({
+        kind: "color",
+        color: expected[state],
+      });
+    }
+  });
+
+  it("Fall theme patterns every state with a distinct image", () => {
+    const images = PLATE_STATES.map((state) => {
+      const fill: ThemeFill = FALL_THEME.fills[state];
+      expect(fill.kind).toBe("pattern");
+      return fill.kind === "pattern" ? fill.image : null;
+    });
+    expect(new Set(images).size).toBe(PLATE_STATES.length);
+  });
+});

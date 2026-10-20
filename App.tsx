@@ -13,6 +13,9 @@
 // with a stats footer below it (Current Trip points + regions spotted)
 // instead of the Task 16 badge overlaid on the map. The footer renders
 // only during capture, so it exists only in the shared image.
+// Task 28: map fills come from the active theme (data/themes.ts) —
+// flat colors (Default) or tiled PNG patterns (Fall). The theme picker
+// and persistence arrive in Task 29.
 // Task 18: light haptic tap feedback via expo-haptics; no sound.
 // Task 19: color key below the map, above the compact state list.
 // Task 24: Google Maps-style + / - zoom buttons on the map, with
@@ -81,6 +84,7 @@ import { REGIONS, type PlateState, type Region } from "./data/regions";
 import { computeScore, countUniqueMarkedRegions } from "./data/score";
 import { loadPersistedData, savePersistedData } from "./data/storage";
 import { advanceRegion } from "./data/tapCycle";
+import { DEFAULT_THEME, type MapTheme } from "./data/themes";
 
 type ViewMode = "map" | "list";
 
@@ -137,6 +141,9 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [aboutVisible, setAboutVisible] = useState(false);
+  // Task 28: the active map theme. Task 29 wires the picker and
+  // persistence; until then the app runs on the Default theme.
+  const [theme] = useState<MapTheme>(DEFAULT_THEME);
   // Task 16: the map container is the view-shot capture target; the
   // Task 25 stats footer renders only while a capture is in flight,
   // and a share requested from List view is deferred until the Map is
@@ -444,6 +451,7 @@ export default function App() {
                   regionStates={regionStates}
                   onRegionPress={handleRegionPress}
                   zoom={mapZoom}
+                  theme={theme}
                 />
                 {!capturing && (
                   <View style={styles.zoomControls}>
@@ -465,7 +473,7 @@ export default function App() {
                 </View>
               )}
             </View>
-            <MapLegend />
+            <MapLegend theme={theme} />
             <ScrollView style={styles.list}>
               <CompactRegionList
                 regionStates={regionStates}

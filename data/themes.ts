@@ -1,0 +1,58 @@
+// Map themes (Task 28).
+//
+// A theme gives every plate state its fill: either a flat color or a
+// tileable PNG pattern that RegionMap renders as one continuous
+// picture behind the whole map (each region's shape crops the part of
+// the picture behind it). The Default theme is the original Game Rules
+// palette as flat colors. Fall patterns every state with the Task 27
+// images (assets/themes/). This module only defines what themes exist;
+// the picker and persistence are Task 29.
+
+import type { ImageSourcePropType } from "react-native";
+import type { PlateState } from "./regions";
+
+export type ThemeFill =
+  | { kind: "color"; color: string }
+  | { kind: "pattern"; image: ImageSourcePropType };
+
+export interface MapTheme {
+  id: string;
+  name: string;
+  fills: Record<PlateState, ThemeFill>;
+}
+
+export const DEFAULT_THEME: MapTheme = {
+  id: "default",
+  name: "Default",
+  fills: {
+    unseen: { kind: "color", color: "#D5D5D5" },
+    car: { kind: "color", color: "#E53935" },
+    truck: { kind: "color", color: "#1E88E5" },
+    both: { kind: "color", color: "#8E24AA" },
+  },
+};
+
+export const FALL_THEME: MapTheme = {
+  id: "fall",
+  name: "Fall",
+  fills: {
+    unseen: {
+      kind: "pattern",
+      image: require("../assets/themes/fall-unseen.png"),
+    },
+    car: {
+      kind: "pattern",
+      image: require("../assets/themes/fall-car.png"),
+    },
+    truck: {
+      kind: "pattern",
+      image: require("../assets/themes/fall-truck.png"),
+    },
+    both: {
+      kind: "pattern",
+      image: require("../assets/themes/fall-both.png"),
+    },
+  },
+};
+
+export const THEMES: MapTheme[] = [DEFAULT_THEME, FALL_THEME];

@@ -6,11 +6,14 @@
 // Swatch colors come from STATE_COLORS in RegionMap — the exact colors the
 // map itself uses — so the key can never drift from the map. Purely
 // presentational: no state, no presses.
+//
+// Task 28: swatches show the active theme's fills — a pattern swatch is
+// a small crop of that state's theme image.
 
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import type { PlateState } from "../data/regions";
-import { STATE_COLORS } from "./RegionMap";
+import { DEFAULT_THEME, type MapTheme } from "../data/themes";
 
 const ENTRIES: { state: PlateState; label: string }[] = [
   { state: "unseen", label: "Unseen" },
@@ -19,17 +22,28 @@ const ENTRIES: { state: PlateState; label: string }[] = [
   { state: "both", label: "Both" },
 ];
 
-export function MapLegend() {
+export function MapLegend({ theme = DEFAULT_THEME }: { theme?: MapTheme }) {
   return (
     <View style={styles.row} accessibilityLabel="Map color key">
-      {ENTRIES.map(({ state, label }) => (
-        <View key={state} style={styles.entry}>
-          <View
-            style={[styles.swatch, { backgroundColor: STATE_COLORS[state] }]}
-          />
-          <Text style={styles.label}>{label}</Text>
-        </View>
-      ))}
+      {ENTRIES.map(({ state, label }) => {
+        const fill = theme.fills[state];
+        return (
+          <View key={state} style={styles.entry}>
+            {fill.kind === "pattern" ? (
+              <Image
+                source={fill.image}
+                style={styles.swatch}
+                resizeMode="cover"
+              />
+            ) : (
+              <View
+                style={[styles.swatch, { backgroundColor: fill.color }]}
+              />
+            )}
+            <Text style={styles.label}>{label}</Text>
+          </View>
+        );
+      })}
     </View>
   );
 }

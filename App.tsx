@@ -9,6 +9,10 @@
 // Task 16: Share Map — view-shot capture of the map with a Current Trip
 // score badge overlaid (badge renders only during capture), shared as a
 // PNG through expo-sharing's native share sheet.
+// Task 25: Share image reworked — the capture now shows the full map
+// with a stats footer below it (Current Trip points + regions spotted)
+// instead of the Task 16 badge overlaid on the map. The footer renders
+// only during capture, so it exists only in the shared image.
 // Task 18: light haptic tap feedback via expo-haptics; no sound.
 // Task 19: color key below the map, above the compact state list.
 // Task 24: Google Maps-style + / - zoom buttons on the map, with
@@ -34,8 +38,8 @@
 // AsyncStorage after every change (data/storage.ts) and restored on
 // launch, so the trip and High Score survive a full app restart.
 // Share Map (hamburger menu) captures the map on-device with
-// react-native-view-shot — the Current Trip score badge renders only
-// during the capture — and opens the native share sheet via
+// react-native-view-shot — a stats footer (Task 25) renders below the
+// map only during the capture — and opens the native share sheet via
 // expo-sharing; from List view it switches to Map first. No upload.
 
 import { StatusBar } from "expo-status-bar";
@@ -98,8 +102,9 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [aboutVisible, setAboutVisible] = useState(false);
   // Task 16: the map container is the view-shot capture target; the
-  // score badge renders only while a capture is in flight, and a share
-  // requested from List view is deferred until the Map is on screen.
+  // Task 25 stats footer renders only while a capture is in flight,
+  // and a share requested from List view is deferred until the Map is
+  // on screen.
   const mapCaptureRef = useRef<ComponentRef<typeof View>>(null);
   const [capturing, setCapturing] = useState(false);
   const pendingShareRef = useRef(false);
@@ -261,8 +266,9 @@ export default function App() {
     setAboutVisible(true);
   };
 
-  // Task 16: capture the map (score badge visible only for the capture)
-  // and open the native share sheet with the PNG. Fully on-device.
+  // Task 16: capture the map (Task 25 stats footer visible only for
+  // the capture) and open the native share sheet with the PNG. Fully
+  // on-device.
   // Task 24: the capture always shows the full map — the current zoom
   // is parked for the shot and restored afterwards, and the zoom
   // buttons never render while capturing.
@@ -272,7 +278,7 @@ export default function App() {
     setMapZoom(IDENTITY_ZOOM);
     setCapturing(true);
     try {
-      // Two frames so the score badge is committed before the capture.
+      // Two frames so the stats footer is committed before the capture.
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() =>
           requestAnimationFrame(() => resolve())
@@ -384,34 +390,35 @@ export default function App() {
       <View style={styles.body}>
         {view === "map" ? (
           <>
-            <View
-              style={styles.map}
-              ref={mapCaptureRef}
-              collapsable={false}
-              onLayout={(event) => {
-                mapSizeRef.current = event.nativeEvent.layout;
-              }}
-              {...mapPanResponder.panHandlers}
-            >
-              <RegionMap
-                regionStates={regionStates}
-                onRegionPress={handleRegionPress}
-                zoom={mapZoom}
-              />
-              {!capturing && (
-                <View style={styles.zoomControls}>
-                  <MapZoomControls
-                    canZoomIn={mapZoom.scale < MAX_ZOOM}
-                    canZoomOut={mapZoom.scale > MIN_ZOOM}
-                    onZoomIn={() => setMapZoom((zoom) => zoomStep(zoom, 1))}
-                    onZoomOut={() => setMapZoom((zoom) => zoomStep(zoom, -1))}
-                  />
-                </View>
-              )}
+            <View style={styles.map} ref={mapCaptureRef} collapsable={false}>
+              <View
+                style={styles.mapArea}
+                onLayout={(event) => {
+                  mapSizeRef.current = event.nativeEvent.layout;
+                }}
+                {...mapPanResponder.panHandlers}
+              >
+                <RegionMap
+                  regionStates={regionStates}
+                  onRegionPress={handleRegionPress}
+                  zoom={mapZoom}
+                />
+                {!capturing && (
+                  <View style={styles.zoomControls}>
+                    <MapZoomControls
+                      canZoomIn={mapZoom.scale < MAX_ZOOM}
+                      canZoomOut={mapZoom.scale > MIN_ZOOM}
+                      onZoomIn={() => setMapZoom((zoom) => zoomStep(zoom, 1))}
+                      onZoomOut={() => setMapZoom((zoom) => zoomStep(zoom, -1))}
+                    />
+                  </View>
+                )}
+              </View>
               {capturing && (
-                <View style={styles.shareBadge} pointerEvents="none">
-                  <Text style={styles.shareBadgeText}>
-                    Plate Spotter — Current Trip: {currentScore}
+                <View style={styles.shareFooter} pointerEvents="none">
+                  <Text style={styles.shareFooterText}>
+                    Plate Spotter — Current Trip: {currentScore} points ·{" "}
+                    {uniqueRegionCount} regions spotted
                   </Text>
                 </View>
               )}
@@ -499,23 +506,26 @@ const styles = StyleSheet.create({
   map: {
     flex: 1,
   },
+  mapArea: {
+    flex: 1,
+  },
   zoomControls: {
     position: "absolute",
     right: 12,
     bottom: 12,
   },
-  shareBadge: {
-    position: "absolute",
-    left: 12,
-    bottom: 12,
-    backgroundColor: "rgba(0, 0, 0, 0.65)",
-    borderRadius: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
+  // Task 25: footer strip captured below the map in the shared image.
+  shareFooter: {
+    backgroundColor: "#FFFFFF",
+    borderTopWidth: 1,
+    borderTopColor: "#CCCCCC",
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    alignItems: "center",
   },
-  shareBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 14,
+  shareFooterText: {
+    color: "#333333",
+    fontSize: 15,
     fontWeight: "bold",
   },
   list: {

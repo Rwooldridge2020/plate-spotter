@@ -16,6 +16,9 @@
 // Task 28: map fills come from the active theme (data/themes.ts) —
 // flat colors (Default) or tiled PNG patterns (Fall). The theme picker
 // and persistence arrive in Task 29.
+// Task 26: count text uses the singular at exactly 1 ("1 region
+// spotted", "1 State") in the share footer, the fallback share text,
+// and the milestone pop-up template.
 // Task 18: light haptic tap feedback via expo-haptics; no sound.
 // Task 19: color key below the map, above the compact state list.
 // Task 24: Google Maps-style + / - zoom buttons on the map, with
@@ -95,6 +98,11 @@ function initialRegions(): Record<string, Region> {
   return Object.fromEntries(
     REGIONS.map((region) => [region.id, { ...region }])
   );
+}
+
+/** "1 region" / "2 regions" — singular only for exactly 1 (Task 26). */
+function counted(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`;
 }
 
 /**
@@ -283,7 +291,7 @@ export default function App() {
       ...delta.earnedGroups.map((group) => group.popupText),
       ...delta.earnedMilestones.map(
         (milestone) =>
-          `${milestone.uniqueRegions} States — +${milestone.points}`
+          `${counted(milestone.uniqueRegions, "State", "States")} — +${milestone.points}`
       ),
     ];
     if (messages.length > 0) {
@@ -351,7 +359,7 @@ export default function App() {
       // dropping the tap on the floor.
       try {
         await Share.share({
-          message: `Plate Spotter — Current Trip: ${currentScore} points, ${uniqueRegionCount} regions spotted.`,
+          message: `Plate Spotter — Current Trip: ${currentScore} points, ${counted(uniqueRegionCount, "region", "regions")} spotted.`,
         });
       } catch {
         // Sharing is best-effort; never crash over it.
@@ -468,7 +476,7 @@ export default function App() {
                 <View style={styles.shareFooter} pointerEvents="none">
                   <Text style={styles.shareFooterText}>
                     Plate Spotter — Current Trip: {currentScore} points ·{" "}
-                    {uniqueRegionCount} regions spotted
+                    {counted(uniqueRegionCount, "region", "regions")} spotted
                   </Text>
                 </View>
               )}

@@ -48,6 +48,7 @@ import * as Sharing from "expo-sharing";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -90,6 +91,41 @@ function initialRegions(): Record<string, Region> {
   return Object.fromEntries(
     REGIONS.map((region) => [region.id, { ...region }])
   );
+}
+
+/**
+ * Web-only image sharing. expo-sharing cannot share files on web (its
+ * shareAsync passes the image to navigator.share as a `url`, which
+ * browsers reject for a captured data URI), so on web the captured PNG
+ * data URI is turned into a File and shared through the Web Share API.
+ * Where the browser cannot share files (older Safari, some desktops),
+ * the image is handed over as a download instead — still an image,
+ * never a text share. Only called when Platform.OS === "web", so the
+ * DOM APIs it touches always exist.
+ */
+async function shareImageOnWeb(dataUri: string): Promise<void> {
+  const blob = await (await fetch(dataUri)).blob();
+  const file = new File([blob], "plate-spotter-map.png", {
+    type: "image/png",
+  });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: "Plate Spotter map" });
+    } catch (error) {
+      // The user dismissing the share sheet is not a failure.
+      if (error instanceof Error && error.name === "AbortError") return;
+      throw error;
+    }
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "plate-spotter-map.png";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 export default function App() {
@@ -288,6 +324,12 @@ export default function App() {
         format: "png",
         quality: 1,
       });
+      if (Platform.OS === "web") {
+        // Task 25 fix: on web, share the captured PNG as a file (see
+        // shareImageOnWeb) — expo-sharing cannot share files there.
+        await shareImageOnWeb(uri);
+        return;
+      }
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(uri, {
           mimeType: "image/png",

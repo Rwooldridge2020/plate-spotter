@@ -6,7 +6,7 @@
 // Task 13: Reset Trip (full reset to gray, High Score unchanged).
 // Task 14: local persistence via AsyncStorage.
 // Task 15: hamburger menu (Reset Trip, About, theme placeholder).
-// Task 16: Share (map image + score via the native share sheet).
+// Task 18: light haptic tap feedback via expo-haptics; no sound.
 //
 // App owns the trip's region state. Every tap — on the SVG map, the
 // compact list, or the full list — routes through advanceRegion
@@ -25,13 +25,10 @@
 // High Score is untouched. State is persisted locally with
 // AsyncStorage after every change (data/storage.ts) and restored on
 // launch, so the trip and High Score survive a full app restart.
-// Share snapshots the map on-device (react-native-view-shot) with the
-// Current Trip score overlaid, then hands the PNG to the native share
-// sheet (expo-sharing) — no server or network upload is involved.
 
 import { StatusBar } from "expo-status-bar";
-import * as Sharing from "expo-sharing";
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import * as Haptics from "expo-haptics";
+import { useEffect, useMemo, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -39,7 +36,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { captureRef } from "react-native-view-shot";
 import { AboutScreen } from "./components/AboutScreen";
 import { BonusPopup } from "./components/BonusPopup";
 import { CompactRegionList } from "./components/CompactRegionList";
@@ -74,8 +70,6 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [aboutVisible, setAboutVisible] = useState(false);
-  const [sharing, setSharing] = useState(false);
-  const mapCaptureRef = useRef<ComponentRef<typeof View>>(null);
 
   const regionStates = useMemo<Record<string, PlateState>>(
     () =>
@@ -139,6 +133,15 @@ export default function App() {
   const handleRegionPress = (id: string) => {
     const region = regions[id];
     if (!region) return;
+    // Task 18: light haptic on every region tap, no sound. expo-haptics
+    // uses the platform's standard light-impact API (Taptic Engine on
+    // iOS, Vibrator on Android, Vibration API on web — a no-op where
+    // the browser doesn't support it). Every tap in every view routes
+    // through this handler, so feedback is consistent everywhere.
+    // Best-effort only: a haptics failure must never break a tap.
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
+      () => {}
+    );
     const nextRegions = { ...regions, [id]: advanceRegion(region) };
     // Bonus detection runs on every change; only newly earned bonuses
     // pop up. Newly lost bonuses intentionally show nothing.
@@ -174,47 +177,6 @@ export default function App() {
     setAboutVisible(true);
   };
 
-  const handleMenuShare = () => {
-    setMenuOpen(false);
-    // The snapshot captures the map, so make sure it's on screen.
-    if (view !== "map") {
-      setView("map");
-    }
-    setSharing(true);
-  };
-
-  // Snapshot the map (with the score overlay rendered while `sharing`)
-  // and open the native share sheet. Runs after the overlay paints.
-  useEffect(() => {
-    if (!sharing) return;
-    let live = true;
-    (async () => {
-      // Brief pause so a just-switched-to map and the score overlay
-      // are painted before the snapshot is taken.
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      try {
-        const uri = await captureRef(mapCaptureRef, {
-          format: "png",
-          quality: 1,
-        });
-        if (live && (await Sharing.isAvailableAsync())) {
-          await Sharing.shareAsync(uri, {
-            mimeType: "image/png",
-            dialogTitle: "Share my Plate Spotter map",
-          });
-        }
-      } catch {
-        // Capture/share failure or dismissal: nothing to undo.
-      }
-      if (live) {
-        setSharing(false);
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [sharing]);
-
   return (
     <View style={styles.container}>
       {menuOpen && (
@@ -230,7 +192,6 @@ export default function App() {
             open={menuOpen}
             onToggle={() => setMenuOpen((value) => !value)}
             onResetTrip={handleMenuResetTrip}
-            onShare={handleMenuShare}
             onAbout={handleMenuAbout}
           />
           <Text style={styles.title}>Plate Spotter</Text>
@@ -269,18 +230,11 @@ export default function App() {
       <View style={styles.body}>
         {view === "map" ? (
           <>
-            <View style={styles.map} ref={mapCaptureRef} collapsable={false}>
+            <View style={styles.map}>
               <RegionMap
                 regionStates={regionStates}
                 onRegionPress={handleRegionPress}
               />
-              {sharing && (
-                <View style={styles.shareBadge} pointerEvents="none">
-                  <Text style={styles.shareBadgeText}>
-                    Plate Spotter · Current Trip: {currentScore}
-                  </Text>
-                </View>
-              )}
             </View>
             <ScrollView style={styles.list}>
               <CompactRegionList
@@ -363,22 +317,6 @@ const styles = StyleSheet.create({
   },
   map: {
     flex: 1,
-  },
-  shareBadge: {
-    position: "absolute",
-    left: 12,
-    bottom: 12,
-    backgroundColor: "rgba(255,255,255,0.9)",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#CCCCCC",
-    borderRadius: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-  },
-  shareBadgeText: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#333333",
   },
   list: {
     maxHeight: "40%",

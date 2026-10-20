@@ -4,6 +4,7 @@
 // Task 11: Trip/Score panel (Current Trip + High Score).
 // Task 12: hidden bonus pop-up notifications.
 // Task 13: Reset Trip (full reset to gray, High Score unchanged).
+// Task 14: local persistence via AsyncStorage.
 //
 // App owns the trip's region state. Every tap — on the SVG map, the
 // compact list, or the full list — routes through advanceRegion
@@ -19,7 +20,9 @@
 // pop-up with the exact Game Rules text; lost bonuses show nothing.
 // Reset Trip restores every region to unseen (score and count derive
 // back to 0, bonuses become earnable again) and clears queued pop-ups;
-// High Score is untouched. Persistence lands in a later task.
+// High Score is untouched. State is persisted locally with
+// AsyncStorage after every change (data/storage.ts) and restored on
+// launch, so the trip and High Score survive a full app restart.
 
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
@@ -36,8 +39,10 @@ import { RegionListView } from "./components/RegionListView";
 import { RegionMap } from "./components/RegionMap";
 import { ScorePanel } from "./components/ScorePanel";
 import { diffBonuses } from "./data/bonuses";
+import { buildRegions, toPersistedData } from "./data/persistence";
 import { REGIONS, type PlateState, type Region } from "./data/regions";
 import { computeScore, countUniqueMarkedRegions } from "./data/score";
+import { loadPersistedData, savePersistedData } from "./data/storage";
 import { advanceRegion } from "./data/tapCycle";
 
 type ViewMode = "map" | "list";
@@ -57,6 +62,7 @@ export default function App() {
   const [view, setView] = useState<ViewMode>("map");
   const [highScore, setHighScore] = useState(0);
   const [popupQueue, setPopupQueue] = useState<string[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   const regionStates = useMemo<Record<string, PlateState>>(
     () =>
@@ -82,6 +88,31 @@ export default function App() {
       setHighScore(currentScore);
     }
   }, [currentScore, highScore]);
+
+  // Restore the persisted trip and High Score once, on launch.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const persisted = await loadPersistedData();
+      if (!cancelled && persisted) {
+        setRegions(buildRegions(persisted));
+        setHighScore(persisted.highScore);
+      }
+      if (!cancelled) {
+        setLoaded(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Save after every change — but only once the stored data has been
+  // loaded, so the initial empty state can't overwrite it on launch.
+  useEffect(() => {
+    if (!loaded) return;
+    void savePersistedData(toPersistedData(highScore, regions));
+  }, [loaded, regions, highScore]);
 
   // Show queued bonus pop-ups one at a time, auto-dismissing each.
   useEffect(() => {

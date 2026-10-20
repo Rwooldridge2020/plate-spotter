@@ -13,6 +13,8 @@
 // Task 19: color key below the map, above the compact state list.
 // Task 24: Google Maps-style + / - zoom buttons on the map, with
 // drag-to-pan while zoomed in (data/mapZoom.ts owns the math).
+// Task 21: "[Region name] unlocked" pop-up when a tap enters a bonus
+// region for the first time since the trip started or was reset.
 //
 // App owns the trip's region state. Every tap — on the SVG map, the
 // compact list, or the full list — routes through advanceRegion
@@ -59,7 +61,7 @@ import { MapZoomControls } from "./components/MapZoomControls";
 import { RegionListView } from "./components/RegionListView";
 import { RegionMap } from "./components/RegionMap";
 import { ScorePanel } from "./components/ScorePanel";
-import { diffBonuses } from "./data/bonuses";
+import { diffBonuses, diffEnteredGroups } from "./data/bonuses";
 import {
   IDENTITY_ZOOM,
   MAP_FRAME,
@@ -221,9 +223,15 @@ export default function App() {
     const nextRegions = { ...regions, [id]: advanceRegion(region) };
     // Bonus detection runs on every change; only newly earned bonuses
     // pop up. Newly lost bonuses intentionally show nothing.
-    const delta = diffBonuses(regionList, Object.values(nextRegions));
+    const nextList = Object.values(nextRegions);
+    const delta = diffBonuses(regionList, nextList);
     setRegions(nextRegions);
     const messages = [
+      // Task 21: first entry into a bonus region announces itself
+      // before any bonus the same tap may have earned.
+      ...diffEnteredGroups(regionList, nextList).map(
+        (group) => `${group.name} unlocked`
+      ),
       ...delta.earnedGroups.map((group) => group.popupText),
       ...delta.earnedMilestones.map(
         (milestone) =>

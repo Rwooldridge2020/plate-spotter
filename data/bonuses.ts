@@ -7,9 +7,14 @@
 // This module only reports the delta of a single change (for pop-ups in
 // Task 12 and score sync). It never exposes a UI list of bonuses — no
 // achievement list or progress display may be built on top of it.
+//
+// Task 21 adds diffEnteredGroups: the groups that gained their first
+// marked region in a change, driving the "[Region name] unlocked"
+// pop-ups. Like everything here it is derived from the before/after
+// states, so a fully cleared group re-fires when re-entered.
 
 import type { Region } from "./regions";
-import type { BonusGroup } from "./bonusGroups";
+import { BONUS_GROUPS, type BonusGroup } from "./bonusGroups";
 import {
   EVERY_TEN_BONUS_INTERVAL,
   EVERY_TEN_BONUS_POINTS,
@@ -81,4 +86,33 @@ export function diffBonuses(
   );
 
   return { earnedGroups, lostGroups, earnedMilestones, lostMilestones };
+}
+
+/**
+ * Task 21: the bonus groups "entered" by a change — groups that had no
+ * marked region before the change and at least one after it. A region
+ * counts as marked with at least one plate (car and/or truck), the
+ * same definition the score engine uses. Groups keep BONUS_GROUPS
+ * order. States in no group (WY, KY, TN, AR, WV) can never appear.
+ */
+export function diffEnteredGroups(
+  prevRegions: readonly Region[],
+  nextRegions: readonly Region[]
+): BonusGroup[] {
+  const markedIds = (regions: readonly Region[]): Set<string> => {
+    const ids = new Set<string>();
+    for (const region of regions) {
+      if (region.carSeen || region.truckSeen) {
+        ids.add(region.id);
+      }
+    }
+    return ids;
+  };
+  const prevMarked = markedIds(prevRegions);
+  const nextMarked = markedIds(nextRegions);
+  return BONUS_GROUPS.filter(
+    (group) =>
+      !group.regionIds.some((id) => prevMarked.has(id)) &&
+      group.regionIds.some((id) => nextMarked.has(id))
+  );
 }

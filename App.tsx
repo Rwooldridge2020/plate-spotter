@@ -11,6 +11,8 @@
 // PNG through expo-sharing's native share sheet.
 // Task 18: light haptic tap feedback via expo-haptics; no sound.
 // Task 19: color key below the map, above the compact state list.
+// Task 24: Google Maps-style + / - zoom buttons on the map, with
+// drag-to-pan while zoomed in (data/mapZoom.ts owns the math).
 //
 // App owns the trip's region state. Every tap — on the SVG map, the
 // compact list, or the full list — routes through advanceRegion
@@ -39,6 +41,7 @@ import * as Haptics from "expo-haptics";
 import * as Sharing from "expo-sharing";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
+  PanResponder,
   Pressable,
   ScrollView,
   Share,
@@ -52,10 +55,20 @@ import { BonusPopup } from "./components/BonusPopup";
 import { CompactRegionList } from "./components/CompactRegionList";
 import { HamburgerMenu } from "./components/HamburgerMenu";
 import { MapLegend } from "./components/MapLegend";
+import { MapZoomControls } from "./components/MapZoomControls";
 import { RegionListView } from "./components/RegionListView";
 import { RegionMap } from "./components/RegionMap";
 import { ScorePanel } from "./components/ScorePanel";
 import { diffBonuses } from "./data/bonuses";
+import {
+  IDENTITY_ZOOM,
+  MAP_FRAME,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  panZoom,
+  zoomStep,
+  type MapZoom,
+} from "./data/mapZoom";
 import { buildRegions, toPersistedData } from "./data/persistence";
 import { REGIONS, type PlateState, type Region } from "./data/regions";
 import { computeScore, countUniqueMarkedRegions } from "./data/score";
@@ -88,6 +101,51 @@ export default function App() {
   const mapCaptureRef = useRef<ComponentRef<typeof View>>(null);
   const [capturing, setCapturing] = useState(false);
   const pendingShareRef = useRef(false);
+  // Task 24: map zoom state (buttons + drag-to-pan). The pan responder
+  // is created once, so it reads the live zoom and the map's on-screen
+  // size through refs.
+  const [mapZoom, setMapZoom] = useState<MapZoom>(IDENTITY_ZOOM);
+  const mapZoomRef = useRef(mapZoom);
+  const mapSizeRef = useRef({ width: 0, height: 0 });
+  const panStartRef = useRef<MapZoom | null>(null);
+
+  useEffect(() => {
+    mapZoomRef.current = mapZoom;
+  }, [mapZoom]);
+
+  // Drag-to-pan: only claims a gesture once it has clearly moved (so
+  // plain taps still reach the regions) and only while zoomed in.
+  const mapPanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_event, gesture) =>
+        mapZoomRef.current.scale > MIN_ZOOM &&
+        (Math.abs(gesture.dx) > 8 || Math.abs(gesture.dy) > 8),
+      onPanResponderGrant: () => {
+        panStartRef.current = mapZoomRef.current;
+      },
+      onPanResponderMove: (_event, gesture) => {
+        const start = panStartRef.current;
+        const { width, height } = mapSizeRef.current;
+        if (!start || width === 0 || height === 0) return;
+        // Screen pixels -> viewBox units (the map letterboxes with
+        // aspect "meet", so one factor covers both axes).
+        const pxPerUnit = Math.min(
+          width / MAP_FRAME.width,
+          height / MAP_FRAME.height
+        );
+        setMapZoom(
+          panZoom(start, gesture.dx / pxPerUnit, gesture.dy / pxPerUnit)
+        );
+      },
+      onPanResponderRelease: () => {
+        panStartRef.current = null;
+      },
+      onPanResponderTerminate: () => {
+        panStartRef.current = null;
+      },
+    })
+  ).current;
 
   const regionStates = useMemo<Record<string, PlateState>>(
     () =>
@@ -197,8 +255,13 @@ export default function App() {
 
   // Task 16: capture the map (score badge visible only for the capture)
   // and open the native share sheet with the PNG. Fully on-device.
+  // Task 24: the capture always shows the full map — the current zoom
+  // is parked for the shot and restored afterwards, and the zoom
+  // buttons never render while capturing.
   const shareMap = async () => {
     if (!mapCaptureRef.current) return;
+    const zoomBeforeShare = mapZoom;
+    setMapZoom(IDENTITY_ZOOM);
     setCapturing(true);
     try {
       // Two frames so the score badge is committed before the capture.
@@ -232,6 +295,7 @@ export default function App() {
       }
     } finally {
       setCapturing(false);
+      setMapZoom(zoomBeforeShare);
     }
   };
 
@@ -312,11 +376,30 @@ export default function App() {
       <View style={styles.body}>
         {view === "map" ? (
           <>
-            <View style={styles.map} ref={mapCaptureRef} collapsable={false}>
+            <View
+              style={styles.map}
+              ref={mapCaptureRef}
+              collapsable={false}
+              onLayout={(event) => {
+                mapSizeRef.current = event.nativeEvent.layout;
+              }}
+              {...mapPanResponder.panHandlers}
+            >
               <RegionMap
                 regionStates={regionStates}
                 onRegionPress={handleRegionPress}
+                zoom={mapZoom}
               />
+              {!capturing && (
+                <View style={styles.zoomControls}>
+                  <MapZoomControls
+                    canZoomIn={mapZoom.scale < MAX_ZOOM}
+                    canZoomOut={mapZoom.scale > MIN_ZOOM}
+                    onZoomIn={() => setMapZoom((zoom) => zoomStep(zoom, 1))}
+                    onZoomOut={() => setMapZoom((zoom) => zoomStep(zoom, -1))}
+                  />
+                </View>
+              )}
               {capturing && (
                 <View style={styles.shareBadge} pointerEvents="none">
                   <Text style={styles.shareBadgeText}>
@@ -407,6 +490,11 @@ const styles = StyleSheet.create({
   },
   map: {
     flex: 1,
+  },
+  zoomControls: {
+    position: "absolute",
+    right: 12,
+    bottom: 12,
   },
   shareBadge: {
     position: "absolute",

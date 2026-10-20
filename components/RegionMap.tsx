@@ -12,6 +12,7 @@ import React from "react";
 import { Svg, Path, G, Rect } from "react-native-svg";
 import type { PlateState } from "../data/regions";
 import { MAP_VIEWBOX, REGION_PATHS } from "../data/mapPaths";
+import { IDENTITY_ZOOM, type MapZoom } from "../data/mapZoom";
 
 export const STATE_COLORS: Record<PlateState, string> = {
   unseen: "#D5D5D5",
@@ -25,6 +26,12 @@ export interface RegionMapProps {
   regionStates: Record<string, PlateState>;
   /** Called with the region ID when its shape is tapped. */
   onRegionPress: (id: string) => void;
+  /**
+   * Task 24: zoom applied to the whole map (scale + translation in
+   * viewBox units, computed by data/mapZoom.ts). Defaults to the full
+   * map. Still purely presentational — App owns the zoom state.
+   */
+  zoom?: MapZoom;
   /** Optional explicit size; defaults to filling the parent. */
   width?: number | string;
   height?: number | string;
@@ -61,6 +68,7 @@ const INSET_BOXES: Record<
 export function RegionMap({
   regionStates,
   onRegionPress,
+  zoom = IDENTITY_ZOOM,
   width = "100%",
   height = "100%",
 }: RegionMapProps) {
@@ -69,41 +77,51 @@ export function RegionMap({
     a === "DC" ? 1 : b === "DC" ? -1 : 0
   );
 
+  // Task 24: one transform on a wrapper group zooms the whole map —
+  // mainland, inset boxes, and all. Hit-testing follows the transform,
+  // so taps keep landing on the right region at any zoom level.
+  const zoomTransform =
+    zoom.scale !== 1 || zoom.tx !== 0 || zoom.ty !== 0
+      ? `translate(${zoom.tx},${zoom.ty}) scale(${zoom.scale})`
+      : undefined;
+
   return (
     <Svg viewBox={MAP_VIEWBOX} width={width} height={height}>
-      {orderedIds.map((id) => {
-        const paths = REGION_PATHS[id].map((d, i) => (
-          <Path
-            key={`${id}-${i}`}
-            d={d}
-            fill={STATE_COLORS[regionStates[id] ?? "unseen"]}
-            stroke="#000000"
-            strokeWidth={2}
-            onPress={() => onRegionPress(id)}
-          />
-        ));
-        const transform = INSET_TRANSFORMS[id];
-        if (!transform) {
-          return <React.Fragment key={id}>{paths}</React.Fragment>;
-        }
-        const box = INSET_BOXES[id];
-        return (
-          <React.Fragment key={id}>
-            {box && (
-              <Rect
-                x={box.x}
-                y={box.y}
-                width={box.width}
-                height={box.height}
-                fill="#FFFFFF"
-                stroke="#000000"
-                strokeWidth={2}
-              />
-            )}
-            <G transform={transform}>{paths}</G>
-          </React.Fragment>
-        );
-      })}
+      <G transform={zoomTransform}>
+        {orderedIds.map((id) => {
+          const paths = REGION_PATHS[id].map((d, i) => (
+            <Path
+              key={`${id}-${i}`}
+              d={d}
+              fill={STATE_COLORS[regionStates[id] ?? "unseen"]}
+              stroke="#000000"
+              strokeWidth={2}
+              onPress={() => onRegionPress(id)}
+            />
+          ));
+          const transform = INSET_TRANSFORMS[id];
+          if (!transform) {
+            return <React.Fragment key={id}>{paths}</React.Fragment>;
+          }
+          const box = INSET_BOXES[id];
+          return (
+            <React.Fragment key={id}>
+              {box && (
+                <Rect
+                  x={box.x}
+                  y={box.y}
+                  width={box.width}
+                  height={box.height}
+                  fill="#FFFFFF"
+                  stroke="#000000"
+                  strokeWidth={2}
+                />
+              )}
+              <G transform={transform}>{paths}</G>
+            </React.Fragment>
+          );
+        })}
+      </G>
     </Svg>
   );
 }

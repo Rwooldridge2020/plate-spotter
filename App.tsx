@@ -2,6 +2,7 @@
 // Task 8: map taps wired to the state engine.
 // Task 10: Map/List toggle in the top bar.
 // Task 11: Trip/Score panel (Current Trip + High Score).
+// Task 12: hidden bonus pop-up notifications.
 //
 // App owns the trip's region state. Every tap — on the SVG map, the
 // compact list, or the full list — routes through advanceRegion
@@ -12,8 +13,10 @@
 // Scores are derived from the region state on every render via the
 // score engine (data/score.ts) — never accumulated. High Score is kept
 // separately: it rises whenever the Current Trip score passes it and is
-// never lowered (a Reset Trip must not touch it). Bonuses and
-// persistence land in later tasks.
+// never lowered (a Reset Trip must not touch it). Each tap also runs
+// bonus detection (data/bonuses.ts): newly earned bonuses queue a brief
+// pop-up with the exact Game Rules text; lost bonuses show nothing.
+// Persistence lands in a later task.
 
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
@@ -24,15 +27,20 @@ import {
   Text,
   View,
 } from "react-native";
+import { BonusPopup } from "./components/BonusPopup";
 import { CompactRegionList } from "./components/CompactRegionList";
 import { RegionListView } from "./components/RegionListView";
 import { RegionMap } from "./components/RegionMap";
 import { ScorePanel } from "./components/ScorePanel";
+import { diffBonuses } from "./data/bonuses";
 import { REGIONS, type PlateState, type Region } from "./data/regions";
 import { computeScore, countUniqueMarkedRegions } from "./data/score";
 import { advanceRegion } from "./data/tapCycle";
 
 type ViewMode = "map" | "list";
+
+/** How long each bonus pop-up stays on screen. */
+const POPUP_DURATION_MS = 3000;
 
 function initialRegions(): Record<string, Region> {
   return Object.fromEntries(
@@ -45,6 +53,7 @@ export default function App() {
     useState<Record<string, Region>>(initialRegions);
   const [view, setView] = useState<ViewMode>("map");
   const [highScore, setHighScore] = useState(0);
+  const [popupQueue, setPopupQueue] = useState<string[]>([]);
 
   const regionStates = useMemo<Record<string, PlateState>>(
     () =>
@@ -71,12 +80,33 @@ export default function App() {
     }
   }, [currentScore, highScore]);
 
+  // Show queued bonus pop-ups one at a time, auto-dismissing each.
+  useEffect(() => {
+    if (popupQueue.length === 0) return;
+    const timer = setTimeout(() => {
+      setPopupQueue((queue) => queue.slice(1));
+    }, POPUP_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [popupQueue]);
+
   const handleRegionPress = (id: string) => {
-    setRegions((prev) => {
-      const region = prev[id];
-      if (!region) return prev;
-      return { ...prev, [id]: advanceRegion(region) };
-    });
+    const region = regions[id];
+    if (!region) return;
+    const nextRegions = { ...regions, [id]: advanceRegion(region) };
+    // Bonus detection runs on every change; only newly earned bonuses
+    // pop up. Newly lost bonuses intentionally show nothing.
+    const delta = diffBonuses(regionList, Object.values(nextRegions));
+    setRegions(nextRegions);
+    const messages = [
+      ...delta.earnedGroups.map((group) => group.popupText),
+      ...delta.earnedMilestones.map(
+        (milestone) =>
+          `${milestone.uniqueRegions} Regions — +${milestone.points}`
+      ),
+    ];
+    if (messages.length > 0) {
+      setPopupQueue((queue) => [...queue, ...messages]);
+    }
   };
 
   return (
@@ -113,27 +143,30 @@ export default function App() {
         highScore={highScore}
         uniqueRegionCount={uniqueRegionCount}
       />
-      {view === "map" ? (
-        <>
-          <View style={styles.map}>
-            <RegionMap
-              regionStates={regionStates}
-              onRegionPress={handleRegionPress}
-            />
-          </View>
-          <ScrollView style={styles.list}>
-            <CompactRegionList
-              regionStates={regionStates}
-              onRegionPress={handleRegionPress}
-            />
-          </ScrollView>
-        </>
-      ) : (
-        <RegionListView
-          regionStates={regionStates}
-          onRegionPress={handleRegionPress}
-        />
-      )}
+      <View style={styles.body}>
+        {view === "map" ? (
+          <>
+            <View style={styles.map}>
+              <RegionMap
+                regionStates={regionStates}
+                onRegionPress={handleRegionPress}
+              />
+            </View>
+            <ScrollView style={styles.list}>
+              <CompactRegionList
+                regionStates={regionStates}
+                onRegionPress={handleRegionPress}
+              />
+            </ScrollView>
+          </>
+        ) : (
+          <RegionListView
+            regionStates={regionStates}
+            onRegionPress={handleRegionPress}
+          />
+        )}
+        <BonusPopup message={popupQueue[0] ?? null} />
+      </View>
       <StatusBar style="auto" />
     </View>
   );
@@ -143,6 +176,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#fff",
+  },
+  body: {
+    flex: 1,
   },
   topBar: {
     flexDirection: "row",

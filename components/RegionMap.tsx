@@ -37,14 +37,16 @@ export interface RegionMapProps {
 // Canada's band and HI is a tiny sliver, so both are repositioned and
 // scaled. For source bbox (x1,y1)-(x2,y2), scale s, target top-left
 // (tx,ty): transform = translate(tx - s*x1, ty - s*y1) scale(s).
-//   AK: source bbox (542,165)-(1115,772), s=0.5  -> ~287x304 at (1958,1038)
+//   AK: source bbox (542,165)-(1115,772), s=0.5  -> ~287x304 at (2098,1190)
 //       (Task 20: enlarged to about the size of Texas, ~283x301)
-//   HI: source bbox (1,1202)-(86,1355),   s=1.3  -> ~111x199 at (2046,1394)
-// Each shape is centered in its box (INSET_BOXES below); box edges and
-// shapes are pixel-verified clear of the mainland.
+//   HI: source bbox (1,1202)-(86,1355),   s=1.3  -> ~111x199 at (2186,1551)
+// Each shape is centered in its box (INSET_BOXES below). The viewBox
+// extends to x=2460 (past the data edge) so the boxes sit in open
+// ocean: measured clearance is 34+ map units between any box edge and
+// the nearest land.
 const INSET_TRANSFORMS: Record<string, string> = {
-  AK: "translate(1687,955.5) scale(0.5)",
-  HI: "translate(2044.7,-168.6) scale(1.3)",
+  AK: "translate(1827,1107.5) scale(0.5)",
+  HI: "translate(2184.7,-12.1) scale(1.3)",
 };
 
 // Bordered boxes behind the AK/HI insets, in viewBox coordinates.
@@ -52,8 +54,8 @@ const INSET_BOXES: Record<
   string,
   { x: number; y: number; width: number; height: number }
 > = {
-  AK: { x: 1940, y: 1020, width: 323, height: 340 },
-  HI: { x: 1940, y: 1376, width: 323, height: 235 },
+  AK: { x: 2080, y: 1172, width: 323, height: 340 },
+  HI: { x: 2080, y: 1536, width: 323, height: 228 },
 };
 
 export function RegionMap({

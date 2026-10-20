@@ -9,9 +9,10 @@
 //
 // LAYOUT:
 // - Canada occupies the top band; US mainland the middle/lower area.
-// - Alaska and Hawaii are rendered as insets tucked under Baja California /
-//   Mexico (see RegionMap.tsx); their path data below is in TRUE geographic
-//   position.
+// - Alaska and Hawaii are rendered as boxed insets on the right side of
+//   the map (see RegionMap.tsx); their path data below is in TRUE
+//   geographic position. The viewBox extends past the data's right edge
+//   (to x=2460) to give those inset boxes clear ocean room.
 // - Small Northeast states (RI, DE, DC, CT, NJ, VT, NH, MA) are TRUE SIZE and
 //   therefore tiny — this is acceptable per the acceptance criteria ("or are
 //   explicitly handled via the compact list instead", Task 7), which remains
@@ -21,7 +22,7 @@
 // Each region ID maps to one or more SVG path "d" strings (multi-part
 // regions like AK, HI, MI, CA, MA, VA, BC, NL, NS, QC use arrays).
 
-export const MAP_VIEWBOX = "890 540 1410 1240";
+export const MAP_VIEWBOX = "890 540 1570 1240";
 
 export const REGION_PATHS: Record<string, string[]> = {
   "AL": [

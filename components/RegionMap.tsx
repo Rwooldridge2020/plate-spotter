@@ -9,7 +9,7 @@
 //   unseen -> neutral light gray, car -> red, truck -> blue, both -> purple
 
 import React from "react";
-import { Svg, Path, G } from "react-native-svg";
+import { Svg, Path, G, Rect } from "react-native-svg";
 import type { PlateState } from "../data/regions";
 import { MAP_VIEWBOX, REGION_PATHS } from "../data/mapPaths";
 
@@ -30,16 +30,30 @@ export interface RegionMapProps {
   height?: number | string;
 }
 
-// Alaska/Hawaii insets (per Ryan's layout: tucked underneath where Baja
-// California and Mexico belong — below the southwestern US). AK in true
-// position overlaps Canada's band and HI is a tiny sliver, so both are
-// repositioned. For source bbox (x1,y1)-(x2,y2), scale s, target
-// top-left (tx,ty): transform = translate(tx - s*x1, ty - s*y1) scale(s).
-//   AK: source bbox (542,165)-(1115,772), s=0.3  -> ~172x182 at (930,1530)
-//   HI: source bbox (1,1202)-(86,1355),   s=1.3  -> ~111x199 at (1130,1540)
+// Alaska/Hawaii insets (per Ryan's layout, revised 2026-10-20 for
+// Task 20: each inset sits in its own bordered box on the right side of
+// the map, out in the Atlantic — the band below the mainland stays
+// clear for Mexican states later). AK in true position overlaps
+// Canada's band and HI is a tiny sliver, so both are repositioned and
+// scaled. For source bbox (x1,y1)-(x2,y2), scale s, target top-left
+// (tx,ty): transform = translate(tx - s*x1, ty - s*y1) scale(s).
+//   AK: source bbox (542,165)-(1115,772), s=0.5  -> ~287x304 at (1958,1038)
+//       (Task 20: enlarged to about the size of Texas, ~283x301)
+//   HI: source bbox (1,1202)-(86,1355),   s=1.3  -> ~111x199 at (2046,1394)
+// Each shape is centered in its box (INSET_BOXES below); box edges and
+// shapes are pixel-verified clear of the mainland.
 const INSET_TRANSFORMS: Record<string, string> = {
-  AK: "translate(767.4,1480.5) scale(0.3)",
-  HI: "translate(1128.7,-22.6) scale(1.3)",
+  AK: "translate(1687,955.5) scale(0.5)",
+  HI: "translate(2044.7,-168.6) scale(1.3)",
+};
+
+// Bordered boxes behind the AK/HI insets, in viewBox coordinates.
+const INSET_BOXES: Record<
+  string,
+  { x: number; y: number; width: number; height: number }
+> = {
+  AK: { x: 1940, y: 1020, width: 323, height: 340 },
+  HI: { x: 1940, y: 1376, width: 323, height: 235 },
 };
 
 export function RegionMap({
@@ -67,12 +81,25 @@ export function RegionMap({
           />
         ));
         const transform = INSET_TRANSFORMS[id];
-        return transform ? (
-          <G key={id} transform={transform}>
-            {paths}
-          </G>
-        ) : (
-          <React.Fragment key={id}>{paths}</React.Fragment>
+        if (!transform) {
+          return <React.Fragment key={id}>{paths}</React.Fragment>;
+        }
+        const box = INSET_BOXES[id];
+        return (
+          <React.Fragment key={id}>
+            {box && (
+              <Rect
+                x={box.x}
+                y={box.y}
+                width={box.width}
+                height={box.height}
+                fill="#FFFFFF"
+                stroke="#000000"
+                strokeWidth={2}
+              />
+            )}
+            <G transform={transform}>{paths}</G>
+          </React.Fragment>
         );
       })}
     </Svg>

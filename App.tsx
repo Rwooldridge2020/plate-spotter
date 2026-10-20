@@ -235,7 +235,7 @@ export default function App() {
       ...delta.earnedGroups.map((group) => group.popupText),
       ...delta.earnedMilestones.map(
         (milestone) =>
-          `${milestone.uniqueRegions} Regions — +${milestone.points}`
+          `${milestone.uniqueRegions} States — +${milestone.points}`
       ),
     ];
     if (messages.length > 0) {

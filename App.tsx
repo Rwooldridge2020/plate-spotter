@@ -5,6 +5,7 @@
 // Task 12: hidden bonus pop-up notifications.
 // Task 13: Reset Trip (full reset to gray, High Score unchanged).
 // Task 14: local persistence via AsyncStorage.
+// Task 15: hamburger menu (Reset Trip, About, theme placeholder).
 //
 // App owns the trip's region state. Every tap — on the SVG map, the
 // compact list, or the full list — routes through advanceRegion
@@ -33,8 +34,10 @@ import {
   Text,
   View,
 } from "react-native";
+import { AboutScreen } from "./components/AboutScreen";
 import { BonusPopup } from "./components/BonusPopup";
 import { CompactRegionList } from "./components/CompactRegionList";
+import { HamburgerMenu } from "./components/HamburgerMenu";
 import { RegionListView } from "./components/RegionListView";
 import { RegionMap } from "./components/RegionMap";
 import { ScorePanel } from "./components/ScorePanel";
@@ -63,6 +66,8 @@ export default function App() {
   const [highScore, setHighScore] = useState(0);
   const [popupQueue, setPopupQueue] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [aboutVisible, setAboutVisible] = useState(false);
 
   const regionStates = useMemo<Record<string, PlateState>>(
     () =>
@@ -151,10 +156,35 @@ export default function App() {
     setPopupQueue([]);
   };
 
+  const handleMenuResetTrip = () => {
+    setMenuOpen(false);
+    handleResetTrip();
+  };
+
+  const handleMenuAbout = () => {
+    setMenuOpen(false);
+    setAboutVisible(true);
+  };
+
   return (
     <View style={styles.container}>
+      {menuOpen && (
+        <Pressable
+          style={styles.menuBackdrop}
+          onPress={() => setMenuOpen(false)}
+          accessibilityLabel="Close menu"
+        />
+      )}
       <View style={styles.topBar}>
-        <Text style={styles.title}>Plate Spotter</Text>
+        <View style={styles.topBarLeft}>
+          <HamburgerMenu
+            open={menuOpen}
+            onToggle={() => setMenuOpen((value) => !value)}
+            onResetTrip={handleMenuResetTrip}
+            onAbout={handleMenuAbout}
+          />
+          <Text style={styles.title}>Plate Spotter</Text>
+        </View>
         <View style={styles.toggle}>
           {(["map", "list"] as const).map((mode) => {
             const active = view === mode;
@@ -210,6 +240,10 @@ export default function App() {
         )}
         <BonusPopup message={popupQueue[0] ?? null} />
       </View>
+      <AboutScreen
+        visible={aboutVisible}
+        onClose={() => setAboutVisible(false)}
+      />
       <StatusBar style="auto" />
     </View>
   );
@@ -223,6 +257,14 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
   },
+  menuBackdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 20,
+  },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -230,6 +272,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginTop: 48,
     marginBottom: 8,
+    zIndex: 30,
+  },
+  topBarLeft: {
+    flexDirection: "row",
+    alignItems: "center",
   },
   title: {
     fontSize: 24,

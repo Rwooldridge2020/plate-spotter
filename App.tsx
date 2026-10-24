@@ -27,6 +27,10 @@
 // drag-to-pan while zoomed in (data/mapZoom.ts owns the math).
 // Task 21: "[Region name] unlocked" pop-up when a tap enters a bonus
 // region for the first time since the trip started or was reset.
+// Task 31: Reset High Score in the hamburger menu, directly under
+// Reset Trip. Reset Trip and Reset High Score both ask for
+// confirmation (Cancel leaves everything as it is; Reset applies
+// that action only).
 //
 // App owns the trip's region state. Every tap — on the SVG map, the
 // compact list, or the full list — routes through advanceRegion
@@ -36,13 +40,17 @@
 // or resets it; both views always reflect the same underlying data.
 // Scores are derived from the region state on every render via the
 // score engine (data/score.ts) — never accumulated. High Score is kept
-// separately: it rises whenever the Current Trip score passes it and is
-// never lowered (a Reset Trip must not touch it). Each tap also runs
+// separately: a tap raises it when the Current Trip passes it. Reset
+// Trip does not touch it. Reset High Score sets it back to 0 and
+// leaves the trip alone; that 0 is what gets saved. Each tap also runs
 // bonus detection (data/bonuses.ts): newly earned bonuses queue a brief
 // pop-up with the exact Game Rules text; lost bonuses show nothing.
-// Reset Trip restores every region to unseen (score and count derive
-// back to 0, bonuses become earnable again) and clears queued pop-ups;
-// High Score is untouched. State is persisted locally with
+// Reset Trip and Reset High Score both open the same confirm dialog
+// first. After Reset, a trip reset restores every region to unseen
+// (score and count derive back to 0, bonuses become earnable again)
+// and clears queued pop-ups; High Score is untouched. A high-score
+// reset sets High Score back to 0 and does not change marked regions.
+// Cancel writes nothing. State is persisted locally with
 // AsyncStorage after every change (data/storage.ts) and restored on
 // launch, so the trip and High Score survive a full app restart.
 // Share Map (hamburger menu) captures the map on-device with
@@ -67,6 +75,7 @@ import {
 import { captureRef } from "react-native-view-shot";
 import { AboutScreen } from "./components/AboutScreen";
 import { BonusPopup } from "./components/BonusPopup";
+import { ConfirmResetDialog } from "./components/ConfirmResetDialog";
 import { CompactRegionList } from "./components/CompactRegionList";
 import { HamburgerMenu } from "./components/HamburgerMenu";
 import { MapLegend } from "./components/MapLegend";
@@ -85,7 +94,16 @@ import {
   type MapZoom,
 } from "./data/mapZoom";
 import { buildRegions, toPersistedData } from "./data/persistence";
-import { REGIONS, type PlateState, type Region } from "./data/regions";
+import { type PlateState, type Region } from "./data/regions";
+import {
+  STARTING_HIGH_SCORE,
+  applyResetChoice,
+  freshRegionMap,
+  raiseHighScore,
+  resetConfirmation,
+  type ResetAction,
+  type ResetChoice,
+} from "./data/reset";
 import { computeScore, countUniqueMarkedRegions } from "./data/score";
 import { loadPersistedData, savePersistedData } from "./data/storage";
 import { advanceRegion } from "./data/tapCycle";
@@ -95,12 +113,6 @@ type ViewMode = "map" | "list";
 
 /** How long each bonus pop-up stays on screen. */
 const POPUP_DURATION_MS = 3000;
-
-function initialRegions(): Record<string, Region> {
-  return Object.fromEntries(
-    REGIONS.map((region) => [region.id, { ...region }])
-  );
-}
 
 /** "1 region" / "2 regions" — singular only for exactly 1 (Task 26). */
 function counted(count: number, singular: string, plural: string): string {
@@ -234,9 +246,11 @@ async function shareFileOnWeb(file: File): Promise<void> {
 
 export default function App() {
   const [regions, setRegions] =
-    useState<Record<string, Region>>(initialRegions);
+    useState<Record<string, Region>>(freshRegionMap);
   const [view, setView] = useState<ViewMode>("map");
-  const [highScore, setHighScore] = useState(0);
+  const [highScore, setHighScore] = useState(STARTING_HIGH_SCORE);
+  // Which reset the confirm dialog is asking about, or null when closed.
+  const [pendingReset, setPendingReset] = useState<ResetAction | null>(null);
   const [popupQueue, setPopupQueue] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -315,14 +329,10 @@ export default function App() {
     [regionList]
   );
 
-  // High Score only ever rises: whenever the Current Trip passes it.
-  useEffect(() => {
-    if (currentScore > highScore) {
-      setHighScore(currentScore);
-    }
-  }, [currentScore, highScore]);
-
   // Restore the persisted trip and High Score once, on launch.
+  // The stored High Score is used as-is. Do not raise it to the
+  // current trip here: Reset High Score persists 0 even while this
+  // trip is still marked, and a restart must come back as 0.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -373,8 +383,12 @@ export default function App() {
     // Bonus detection runs on every change; only newly earned bonuses
     // pop up. Newly lost bonuses intentionally show nothing.
     const nextList = Object.values(nextRegions);
+    const nextScore = computeScore(nextList);
     const delta = diffBonuses(regionList, nextList);
     setRegions(nextRegions);
+    // High Score rises only from a tap that passes it — not from a
+    // reset, and not from restoring a saved trip.
+    setHighScore((prev) => raiseHighScore(prev, nextScore));
     const messages = [
       // Task 21: first entry into a bonus region announces itself
       // before any bonus the same tap may have earned.
@@ -392,17 +406,35 @@ export default function App() {
     }
   };
 
-  // Reset Trip: every region back to unseen, no confirmation dialog.
-  // Bonuses derive from region state, so they become earnable again;
-  // High Score is deliberately not touched.
+  // Both resets confirm first. Cancel returns the same snapshot, so
+  // the trip and high score are not updated and nothing is saved.
+  // Confirm applies only that action (data/reset.ts).
+  const handleResetDialogChoice = (choice: ResetChoice) => {
+    if (pendingReset === null) return;
+    const current = { highScore, regions };
+    const next = applyResetChoice(choice, pendingReset, current);
+    if (next.regions !== current.regions) {
+      setRegions(next.regions);
+      setPopupQueue([]);
+    }
+    if (next.highScore !== current.highScore) {
+      setHighScore(next.highScore);
+    }
+    setPendingReset(null);
+  };
+
   const handleResetTrip = () => {
-    setRegions(initialRegions());
-    setPopupQueue([]);
+    setPendingReset("trip");
   };
 
   const handleMenuResetTrip = () => {
     setMenuOpen(false);
-    handleResetTrip();
+    setPendingReset("trip");
+  };
+
+  const handleMenuResetHighScore = () => {
+    setMenuOpen(false);
+    setPendingReset("highScore");
   };
 
   const handleMenuAbout = () => {
@@ -501,6 +533,9 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
 
+  const confirmation =
+    pendingReset === null ? null : resetConfirmation(pendingReset);
+
   return (
     <View style={styles.container}>
       {menuOpen && (
@@ -516,6 +551,7 @@ export default function App() {
             open={menuOpen}
             onToggle={() => setMenuOpen((value) => !value)}
             onResetTrip={handleMenuResetTrip}
+            onResetHighScore={handleMenuResetHighScore}
             onShare={handleMenuShare}
             onAbout={handleMenuAbout}
             themes={THEMES}
@@ -611,6 +647,13 @@ export default function App() {
       <AboutScreen
         visible={aboutVisible}
         onClose={() => setAboutVisible(false)}
+      />
+      <ConfirmResetDialog
+        visible={confirmation !== null}
+        title={confirmation?.title ?? ""}
+        message={confirmation?.message ?? ""}
+        onCancel={() => handleResetDialogChoice("cancel")}
+        onConfirm={() => handleResetDialogChoice("confirm")}
       />
       <StatusBar style="auto" />
     </View>

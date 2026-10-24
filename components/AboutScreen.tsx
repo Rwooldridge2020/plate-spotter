@@ -47,11 +47,15 @@ export function AboutScreen({ visible, onClose }: AboutScreenProps) {
             {"There's"} no list to chase — a pop-up tells you whenever {"you've"}
             earned one.
           </Text>
-          <Text style={styles.heading}>High Score and Reset Trip</Text>
+          <Text style={styles.heading}>High Score and resets</Text>
           <Text style={styles.text}>
-            Your High Score is your best trip score. It only ever goes up,
-            and Reset Trip {"doesn't"} erase it. Reset Trip clears the whole
-            board back to gray so you can start a fresh trip.
+            Your High Score is your best trip score. It goes up when the
+            current trip beats it. Reset Trip clears the whole board back
+            to gray so you can start a fresh trip, and it does not change
+            your High Score. Reset High Score, in the menu next to Reset
+            Trip, sets the High Score back to 0 and leaves this {"trip's"}
+            marked regions as they are. Both ask you to confirm: Cancel
+            changes nothing, and Reset applies that action only.
           </Text>
           <Text style={styles.text}>
             Everything is stored on this device only — the game works fully

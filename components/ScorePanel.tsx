@@ -7,8 +7,8 @@
 // updates immediately on every region change. Hidden geographic bonus
 // groups are never listed or tracked here (Game Rules: bonuses stay
 // hidden); only the every-10 milestone is indicated, per the task spec.
-// The Reset Trip button fires immediately — no confirmation dialog,
-// per the dead-simple design rule.
+// The Reset Trip button asks the parent to reset. App shows the
+// shared confirm dialog before anything is cleared.
 
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -24,7 +24,7 @@ export interface ScorePanelProps {
   highScore: number;
   /** Regions with at least one plate marked this trip. */
   uniqueRegionCount: number;
-  /** When provided, a Reset Trip button is shown. Fires immediately. */
+  /** When provided, a Reset Trip button is shown. App confirms first. */
   onResetTrip?: () => void;
 }
 

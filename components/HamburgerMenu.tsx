@@ -1,14 +1,16 @@
 // Minimal hamburger menu (Task 15; Share entry added by Task 16).
 //
-// A ☰ button for the top bar with a small dropdown: Reset Trip, Share
-// Map, an About / How Scoring Works entry, and a Theme entry. Task 29
-// made Theme functional: it expands in place to list the themes, and
-// picking one applies it immediately (App owns the theme state). The
-// dropdown is anchored to the button and floats above the screen
-// content; App renders a backdrop that closes it on any outside tap.
-// This component owns no app state beyond open/closed (App controls
-// it, so menu actions can coordinate with the screen) and whether the
-// Theme section is expanded.
+// A ☰ button for the top bar with a small dropdown: Reset Trip, Reset
+// High Score (Task 31, directly under Reset Trip), Share Map, an About
+// / How Scoring Works entry, and a Theme entry. Task 29 made Theme
+// functional: it expands in place to list the themes, and picking one
+// applies it immediately (App owns the theme state). The dropdown is
+// anchored to the button and floats above the screen content; App
+// renders a backdrop that closes it on any outside tap. This component
+// owns no app state beyond open/closed (App controls it, so menu
+// actions can coordinate with the screen) and whether the Theme
+// section is expanded. Reset Trip and Reset High Score do not apply
+// here — App asks for confirmation first.
 
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -19,8 +21,10 @@ export interface HamburgerMenuProps {
   open: boolean;
   /** Toggles the dropdown. */
   onToggle: () => void;
-  /** Closes the dropdown, then resets the trip. */
+  /** Closes the dropdown, then confirms resetting the trip. */
   onResetTrip: () => void;
+  /** Closes the dropdown, then confirms resetting the high score. */
+  onResetHighScore: () => void;
   /** Closes the dropdown, then shares the map image. */
   onShare: () => void;
   /** Closes the dropdown, then opens the About screen. */
@@ -37,6 +41,7 @@ export function HamburgerMenu({
   open,
   onToggle,
   onResetTrip,
+  onResetHighScore,
   onShare,
   onAbout,
   themes,
@@ -73,6 +78,14 @@ export function HamburgerMenu({
             accessibilityLabel="Reset Trip"
           >
             <Text style={styles.itemText}>Reset Trip</Text>
+          </Pressable>
+          <Pressable
+            onPress={onResetHighScore}
+            style={styles.item}
+            accessibilityRole="button"
+            accessibilityLabel="Reset High Score"
+          >
+            <Text style={styles.itemText}>Reset High Score</Text>
           </Pressable>
           <Pressable
             onPress={onShare}

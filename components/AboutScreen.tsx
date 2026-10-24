@@ -33,25 +33,27 @@ export function AboutScreen({ visible, onClose }: AboutScreenProps) {
           <Text style={styles.heading}>Colors</Text>
           <Text style={styles.text}>
             Gray means not spotted yet, red means car, blue means truck, and
-            purple means you've spotted both.
+            purple means you&apos;ve spotted both.
           </Text>
           <Text style={styles.heading}>How scoring works</Text>
           <Text style={styles.text}>
             You earn 10 points for each plate type in each region, so a
             region with both car and truck is worth 20. Every time the
-            number of regions you've spotted reaches another 10, you earn
+            number of regions you&apos;ve spotted reaches another 10, you earn
             +20 more.
           </Text>
           <Text style={styles.text}>
             Completing certain groups of regions earns hidden bonus points.
-            There's no list to chase — a pop-up tells you whenever you've
+            There&apos;s no list to chase — a pop-up tells you whenever you&apos;ve
             earned one.
           </Text>
           <Text style={styles.heading}>High Score and Reset Trip</Text>
           <Text style={styles.text}>
-            Your High Score is your best trip score. It only ever goes up,
-            and Reset Trip doesn't erase it. Reset Trip clears the whole
-            board back to gray so you can start a fresh trip.
+            Your High Score is your best trip score. It goes up when a trip
+            beats it, and Reset Trip doesn&apos;t erase it. Reset Trip clears the
+            whole board back to gray so you can start a fresh trip. Reset
+            High Score, in the menu beside Reset Trip, sets the High Score
+            back to zero and leaves the trip you&apos;re on as it is.
           </Text>
           <Text style={styles.text}>
             Everything is stored on this device only — the game works fully

@@ -4,6 +4,9 @@
 // Task 11: Trip/Score panel (Current Trip + High Score).
 // Task 12: hidden bonus pop-up notifications.
 // Task 13: Reset Trip (full reset to gray, High Score unchanged).
+// Task 31: Reset High Score in the hamburger menu, beside Reset Trip.
+// Same immediate action (no confirmation dialog). The 0 is persisted
+// and the current trip is left as it is.
 // Task 14: local persistence via AsyncStorage.
 // Task 15: hamburger menu (Reset Trip, About, theme placeholder).
 // Task 16: Share Map — view-shot capture of the map with a Current Trip
@@ -36,9 +39,10 @@
 // or resets it; both views always reflect the same underlying data.
 // Scores are derived from the region state on every render via the
 // score engine (data/score.ts) — never accumulated. High Score is kept
-// separately: it rises whenever the Current Trip score passes it and is
-// never lowered (a Reset Trip must not touch it). Each tap also runs
-// bonus detection (data/bonuses.ts): newly earned bonuses queue a brief
+// separately: it rises when the Current Trip score climbs past it.
+// Reset Trip does not change it. Reset High Score sets it back to 0
+// without changing the trip, and that 0 is what gets saved. Each tap
+// also runs bonus detection (data/bonuses.ts): newly earned bonuses queue a brief
 // pop-up with the exact Game Rules text; lost bonuses show nothing.
 // Reset Trip restores every region to unseen (score and count derive
 // back to 0, bonuses become earnable again) and clears queued pop-ups;
@@ -315,12 +319,28 @@ export default function App() {
     [regionList]
   );
 
-  // High Score only ever rises: whenever the Current Trip passes it.
+  // Trip score already reflected in the high-score decision. Null until
+  // the first observation. A restored save records its score here first,
+  // so a High Score of 0 is not overwritten by the trip still on screen.
+  const tripScoreRef = useRef<number | null>(null);
+
+  // High Score rises when the trip score changes and beats it. Repeating
+  // the same score (launch, or Reset High Score) leaves the saved value
+  // alone. Reset Trip still does not lower it, because this only raises.
   useEffect(() => {
-    if (currentScore > highScore) {
+    if (!loaded) return;
+    const seen = tripScoreRef.current;
+    tripScoreRef.current = currentScore;
+    if (seen === null) {
+      if (currentScore > highScore) {
+        setHighScore(currentScore);
+      }
+      return;
+    }
+    if (currentScore !== seen && currentScore > highScore) {
       setHighScore(currentScore);
     }
-  }, [currentScore, highScore]);
+  }, [loaded, currentScore, highScore]);
 
   // Restore the persisted trip and High Score once, on launch.
   useEffect(() => {
@@ -328,7 +348,9 @@ export default function App() {
     (async () => {
       const persisted = await loadPersistedData();
       if (!cancelled && persisted) {
-        setRegions(buildRegions(persisted));
+        const restored = buildRegions(persisted);
+        tripScoreRef.current = computeScore(Object.values(restored));
+        setRegions(restored);
         setHighScore(persisted.highScore);
         setTheme(themeById(persisted.themeId));
       }
@@ -403,6 +425,18 @@ export default function App() {
   const handleMenuResetTrip = () => {
     setMenuOpen(false);
     handleResetTrip();
+  };
+
+  // Reset High Score: saved best goes back to 0. Regions, the current
+  // trip score, and pop-ups stay as they are. Same immediate action as
+  // Reset Trip — no confirmation dialog. The save effect persists the 0.
+  const handleResetHighScore = () => {
+    setHighScore(0);
+  };
+
+  const handleMenuResetHighScore = () => {
+    setMenuOpen(false);
+    handleResetHighScore();
   };
 
   const handleMenuAbout = () => {
@@ -516,6 +550,7 @@ export default function App() {
             open={menuOpen}
             onToggle={() => setMenuOpen((value) => !value)}
             onResetTrip={handleMenuResetTrip}
+            onResetHighScore={handleMenuResetHighScore}
             onShare={handleMenuShare}
             onAbout={handleMenuAbout}
             themes={THEMES}

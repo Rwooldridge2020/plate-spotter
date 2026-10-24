@@ -1,6 +1,7 @@
 // Minimal hamburger menu (Task 15; Share entry added by Task 16).
 //
-// A ☰ button for the top bar with a small dropdown: Reset Trip, Share
+// A ☰ button for the top bar with a small dropdown: Reset Trip, Reset
+// High Score (Task 31, same immediate action as Reset Trip), Share
 // Map, an About / How Scoring Works entry, and a Theme entry. Task 29
 // made Theme functional: it expands in place to list the themes, and
 // picking one applies it immediately (App owns the theme state). The
@@ -21,6 +22,8 @@ export interface HamburgerMenuProps {
   onToggle: () => void;
   /** Closes the dropdown, then resets the trip. */
   onResetTrip: () => void;
+  /** Closes the dropdown, then resets the saved high score. */
+  onResetHighScore: () => void;
   /** Closes the dropdown, then shares the map image. */
   onShare: () => void;
   /** Closes the dropdown, then opens the About screen. */
@@ -37,6 +40,7 @@ export function HamburgerMenu({
   open,
   onToggle,
   onResetTrip,
+  onResetHighScore,
   onShare,
   onAbout,
   themes,
@@ -73,6 +77,14 @@ export function HamburgerMenu({
             accessibilityLabel="Reset Trip"
           >
             <Text style={styles.itemText}>Reset Trip</Text>
+          </Pressable>
+          <Pressable
+            onPress={onResetHighScore}
+            style={styles.item}
+            accessibilityRole="button"
+            accessibilityLabel="Reset High Score"
+          >
+            <Text style={styles.itemText}>Reset High Score</Text>
           </Pressable>
           <Pressable
             onPress={onShare}

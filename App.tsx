@@ -602,12 +602,16 @@ export default function App() {
                 }}
                 {...mapPanResponder.panHandlers}
               >
-                <RegionMap
-                  regionStates={regionStates}
-                  onRegionPress={handleRegionPress}
-                  zoom={mapZoom}
-                  theme={theme}
-                />
+                {/* Mount after restore so the SVG's first fills are the
+                    saved selections. */}
+                {loaded ? (
+                  <RegionMap
+                    regionStates={regionStates}
+                    onRegionPress={handleRegionPress}
+                    zoom={mapZoom}
+                    theme={theme}
+                  />
+                ) : null}
                 {!capturing && (
                   <View style={styles.zoomControls}>
                     <MapZoomControls

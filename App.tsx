@@ -14,7 +14,7 @@
 // instead of the Task 16 badge overlaid on the map. The footer renders
 // only during capture, so it exists only in the shared image.
 // Task 28: map fills come from the active theme (data/themes.ts) —
-// flat colors (Default) or tiled PNG patterns (Fall). The theme picker
+// flat colors (Default) or tiled PNG patterns (Fall, Winter). The theme picker
 // and persistence arrive in Task 29.
 // Task 26: count text uses the singular at exactly 1 ("1 region
 // spotted", "1 State") in the share footer, the fallback share text,

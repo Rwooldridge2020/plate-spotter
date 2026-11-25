@@ -1,10 +1,12 @@
 // Task 28: theme definitions — every theme covers all four plate
 // states, the Default theme is exactly the Game Rules palette as flat
-// colors, and Fall patterns every state with a distinct image asset.
+// colors, and Fall and Winter pattern every state with a distinct image
+// asset.
 
 import {
   DEFAULT_THEME,
   FALL_THEME,
+  WINTER_THEME,
   THEMES,
   themeById,
   type ThemeFill,
@@ -54,8 +56,25 @@ describe("theme definitions", () => {
     expect(new Set(images).size).toBe(PLATE_STATES.length);
   });
 
+  it("Winter theme patterns every state with its own distinct image", () => {
+    const fallImages = PLATE_STATES.map((state) => {
+      const fill = FALL_THEME.fills[state];
+      return fill.kind === "pattern" ? fill.image : null;
+    });
+    const images = PLATE_STATES.map((state) => {
+      const fill: ThemeFill = WINTER_THEME.fills[state];
+      expect(fill.kind).toBe("pattern");
+      return fill.kind === "pattern" ? fill.image : null;
+    });
+    expect(new Set(images).size).toBe(PLATE_STATES.length);
+    for (const image of images) {
+      expect(fallImages).not.toContain(image);
+    }
+  });
+
   it("themeById resolves stored ids and falls back to Default", () => {
     expect(themeById("fall")).toBe(FALL_THEME);
+    expect(themeById("winter")).toBe(WINTER_THEME);
     expect(themeById("default")).toBe(DEFAULT_THEME);
     expect(themeById(undefined)).toBe(DEFAULT_THEME);
     expect(themeById(null)).toBe(DEFAULT_THEME);

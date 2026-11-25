@@ -6,7 +6,8 @@
 // the picture behind it). The Default theme is the original Game Rules
 // palette as flat colors. Fall patterns every state with the Task 27
 // images (assets/themes/). This module only defines what themes exist;
-// the picker and persistence are Task 29.
+// the picker and persistence are Task 29. Winter patterns every state
+// with tiles drawn by scripts/generate-winter-tiles.py.
 
 import type { ImageSourcePropType } from "react-native";
 import type { PlateState } from "./regions";
@@ -55,7 +56,30 @@ export const FALL_THEME: MapTheme = {
   },
 };
 
-export const THEMES: MapTheme[] = [DEFAULT_THEME, FALL_THEME];
+export const WINTER_THEME: MapTheme = {
+  id: "winter",
+  name: "Winter",
+  fills: {
+    unseen: {
+      kind: "pattern",
+      image: require("../assets/themes/winter-unseen.png"),
+    },
+    car: {
+      kind: "pattern",
+      image: require("../assets/themes/winter-car.png"),
+    },
+    truck: {
+      kind: "pattern",
+      image: require("../assets/themes/winter-truck.png"),
+    },
+    both: {
+      kind: "pattern",
+      image: require("../assets/themes/winter-both.png"),
+    },
+  },
+};
+
+export const THEMES: MapTheme[] = [DEFAULT_THEME, FALL_THEME, WINTER_THEME];
 
 /** Resolves a stored theme id to a theme; anything unknown (or a save
  *  from before themes existed) gets the Default theme. */

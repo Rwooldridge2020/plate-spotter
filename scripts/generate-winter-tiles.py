@@ -10,7 +10,7 @@ A fixed random seed per tile keeps the output reproducible.
 Palette (a style choice for the theme, not Game Rules data):
 - unseen: frosty off-white with faint gray-blue snowflakes
 - car:    icy sky blue with white snowflakes
-- truck:  evergreen with snow-capped pine trees and white snowflakes
+- truck:  evergreen with snowy two-tone pines, a few snowflakes, falling snow
 - both:   midnight navy with white snowflakes and small stars
 
 Requires Pillow. Usage:
@@ -83,35 +83,59 @@ def star(draw, cx, cy, r, color):
     draw.polygon(pts, fill=color)
 
 
-def pine_tree(draw, cx, cy, size, needle, snow, trunk):
-    """A snow-covered pine: three stacked tiers with snow caps."""
+def pine_tree(draw, cx, cy, size, rng, dark, light, snow, trunk):
+    """A snowy pine: stacked boughs with drooping, scalloped edges.
+
+    Each bough is two-tone (lit left half, shaded right half) and carries
+    a lumpy band of snow along its top, so the tree reads as a soft,
+    rounded evergreen rather than a stack of flat triangles.
+    """
     def poly(points, color):
         draw.polygon([(x * SS, y * SS) for x, y in points], fill=color)
 
-    top = cy - size * 0.55
-    tw = size * 0.10
-    poly([(cx - tw, cy + size * 0.38), (cx + tw, cy + size * 0.38),
-          (cx + tw, cy + size * 0.52), (cx - tw, cy + size * 0.52)], trunk)
-    tiers = [(0.00, 0.40, 0.22), (0.25, 0.68, 0.32), (0.50, 0.95, 0.42)]
-    for t0, t1, half in tiers:
-        y0 = top + size * t0
-        y1 = top + size * t1
-        poly([(cx, y0), (cx + size * half, y1), (cx - size * half, y1)], needle)
-    for t0, t1, half in tiers:
-        y0 = top + size * t0
-        y1 = top + size * t1
-        # snow cap: the top 40% of the tier, with a wavy lower edge
-        cap = 0.42
-        yc = y0 + (y1 - y0) * cap
-        hw = size * half * cap
-        pts = [(cx, y0 - size * 0.01), (cx + hw, yc)]
-        n = 4
-        for i in range(n + 1):
-            x = cx + hw - 2 * hw * i / n
-            y = yc + (size * 0.035 if i % 2 == 1 else 0)
-            pts.append((x, y))
-        pts.append((cx - hw, yc))
-        poly(pts, snow)
+    def lerp(a, b, t):
+        return a + (b - a) * t
+
+    top = cy - size * 0.52
+    tw = size * 0.055
+    poly([(cx - tw, cy + size * 0.30), (cx + tw, cy + size * 0.30),
+          (cx + tw, cy + size * 0.46), (cx - tw, cy + size * 0.46)], trunk)
+
+    tiers = 4
+    for i in range(tiers):
+        t = i / tiers
+        y0 = top + size * (0.0 if i == 0 else 0.17 + 0.19 * (i - 1))
+        y1 = top + size * (0.30 + 0.17 * i)
+        hw = size * (0.17 + 0.085 * i) * rng.uniform(0.94, 1.06)
+        droop = size * 0.05
+        scallops = 3 + i
+        # bottom edge, right tip to left tip, with gentle upward scallops
+        bottom = []
+        for k in range(scallops * 4 + 1):
+            u = k / (scallops * 4)
+            x = lerp(cx + hw, cx - hw, u)
+            edge = abs(u - 0.5) * 2  # 1 at the tips, 0 in the middle
+            y = y1 + droop * edge * edge
+            y -= size * 0.022 * abs(math.sin(u * scallops * math.pi))
+            bottom.append((x, y))
+        apex = (cx, y0)
+        poly([apex] + bottom, dark)
+        # lit left half of the bough
+        mid = len(bottom) // 2
+        poly([apex] + bottom[mid:], light)
+        # snow band along the top of the bough
+        f = 0.42 if i == 0 else 0.34
+        band = []
+        for k in range(len(bottom)):
+            bx, by = bottom[k]
+            sx = lerp(apex[0], bx, f)
+            sy = lerp(apex[1], by, f)
+            band.append((sx, sy))
+        poly([(cx, y0 - size * 0.012)] + band, snow)
+        for k in range(2, len(band) - 1, 4):
+            sx, sy = band[k]
+            dot(draw, sx, sy + size * 0.004, size * 0.022, snow)
+        del t
 
 
 def place(rng, count, min_dist, margin_r):
@@ -178,12 +202,13 @@ def make_tile(name, seed, bg, bg_spot, speckle, flake_colors, pines=None,
 
     trees = []
     if pines:
-        needle, snow, trunk = pines
-        trees = place(rng, 8, 165, 60)
-        for cx, cy in trees:
-            size = rng.uniform(92, 112)
+        dark, light, snow, trunk = pines
+        trees = place(rng, 9, 150, 60)
+        # draw from top to bottom so lower trees overlap higher ones
+        for cx, cy in sorted(trees, key=lambda p: p[1]):
+            size = rng.uniform(84, 118)
             for x, y in wrapped(cx, cy, size):
-                pine_tree(draw, x, y, size, needle, snow, trunk)
+                pine_tree(draw, x, y, size, rng, dark, light, snow, trunk)
 
     def clear_of(cx, cy, others, dist):
         return all(min(abs(cx - ox), W - abs(cx - ox)) ** 2 +
@@ -192,9 +217,9 @@ def make_tile(name, seed, bg, bg_spot, speckle, flake_colors, pines=None,
 
     # Big flakes, then small flakes in the gaps (never on top of a tree).
     big = place(rng, 22 if pines else 12, 70 if pines else 112, 50)
-    big = [p for p in big if clear_of(*p, trees, 85)][: 12]
+    big = [p for p in big if clear_of(*p, trees, 80)][: 6 if pines else 12]
     for cx, cy in big:
-        r = rng.uniform(30, 42)
+        r = rng.uniform(22, 28) if pines else rng.uniform(30, 42)
         rot = rng.uniform(0, math.pi / 3)
         color = rng.choice(flake_colors)
         for x, y in wrapped(cx, cy, r + 4):
@@ -202,6 +227,12 @@ def make_tile(name, seed, bg, bg_spot, speckle, flake_colors, pines=None,
     small = place(rng, 40, 46, 20)
     for cx, cy in small:
         if not clear_of(cx, cy, big, 52) or not clear_of(cx, cy, trees, 68):
+            continue
+        if pines:
+            color = rng.choice(flake_colors)
+            r = rng.uniform(2.5, 4.5)
+            for x, y in wrapped(cx, cy, r):
+                dot(draw, x, y, r, color)
             continue
         r = rng.uniform(10, 16)
         color = rng.choice(flake_colors)
@@ -225,10 +256,10 @@ def main():
               [hex_rgba("#BCC8D3"), hex_rgba("#C7D2DC")])
     make_tile("car", 202, "#5DB3E6", "#9FD6F5", "#FFFFFF",
               [hex_rgba("#FFFFFF"), hex_rgba("#E6F5FF")])
-    make_tile("truck", 303, "#2F6B4F", "#3F8463", "#FFFFFF",
+    make_tile("truck", 303, "#2E6A50", "#3C7E61", "#FFFFFF",
               [hex_rgba("#FFFFFF"), hex_rgba("#EAF4EE")],
-              pines=(hex_rgba("#173F2C"), hex_rgba("#F4F8F6"),
-                     hex_rgba("#5A3E2B")))
+              pines=(hex_rgba("#14402D"), hex_rgba("#1F5A40"),
+                     hex_rgba("#F6FAF8"), hex_rgba("#5A3E2B")))
     make_tile("both", 404, "#1B2A55", "#2E4580", "#DCE6FF",
               [hex_rgba("#FFFFFF"), hex_rgba("#CFE0FF")],
               stars=hex_rgba("#FFF4C2"))

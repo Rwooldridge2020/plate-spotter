@@ -73,6 +73,11 @@ import {
   View,
 } from "react-native";
 import { captureRef } from "react-native-view-shot";
+import {
+  SafeAreaProvider,
+  initialWindowMetrics,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { AboutScreen } from "./components/AboutScreen";
 import { BonusPopup } from "./components/BonusPopup";
 import { ConfirmResetDialog } from "./components/ConfirmResetDialog";
@@ -110,6 +115,12 @@ import { advanceRegion } from "./data/tapCycle";
 import { DEFAULT_THEME, THEMES, themeById, type MapTheme } from "./data/themes";
 
 type ViewMode = "map" | "list";
+
+/**
+ * Smallest gap above the top bar. On devices whose status bar, notch
+ * or Dynamic Island is taller, the top bar moves down to clear it.
+ */
+const TOP_BAR_MIN_MARGIN = 48;
 
 /** How long each bonus pop-up stays on screen. */
 const POPUP_DURATION_MS = 3000;
@@ -244,7 +255,8 @@ async function shareFileOnWeb(file: File): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-export default function App() {
+function PlateSpotter() {
+  const insets = useSafeAreaInsets();
   const [regions, setRegions] =
     useState<Record<string, Region>>(freshRegionMap);
   const [view, setView] = useState<ViewMode>("map");
@@ -545,7 +557,12 @@ export default function App() {
           accessibilityLabel="Close menu"
         />
       )}
-      <View style={styles.topBar}>
+      <View
+        style={[
+          styles.topBar,
+          { marginTop: Math.max(TOP_BAR_MIN_MARGIN, insets.top + 8) },
+        ]}
+      >
         <View style={styles.topBarLeft}>
           <HamburgerMenu
             open={menuOpen}
@@ -664,6 +681,17 @@ export default function App() {
   );
 }
 
+// The provider measures the device's safe area (status bar, notch,
+// Dynamic Island). initialWindowMetrics lets the first frame render
+// with the right insets instead of waiting for a measurement.
+export default function App() {
+  return (
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <PlateSpotter />
+    </SafeAreaProvider>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -685,7 +713,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    marginTop: 48,
     marginBottom: 8,
     zIndex: 30,
   },

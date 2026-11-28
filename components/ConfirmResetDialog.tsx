@@ -1,4 +1,4 @@
-// Shared confirm dialog for Reset Trip and Reset High Score (Task 31).
+// Shared confirm dialog for Reset Trip and Reset High Score.
 //
 // One dialog, two callers. Cancel and the system back action leave
 // everything as it is. Reset runs the action the caller already chose.

@@ -1,11 +1,10 @@
-// Full scrollable list of all 61 regions (Task 9 — List View screen).
+// Full scrollable list of all 61 regions.
 //
 // Deliberately presentational like RegionMap and CompactRegionList: it
 // takes each region's current PlateState as props, shows a color indicator
 // matching that state (Game Rules palette via STATE_COLORS), and exposes
 // an onRegionPress(id) callback. App owns the state, so rows tapped here
 // cycle through the same tap-cycle logic and stay in sync with Map View.
-// The Map/List toggle that switches to this screen is Task 10.
 
 import React from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";

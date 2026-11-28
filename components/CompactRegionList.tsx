@@ -1,13 +1,12 @@
-// Compact tappable name list for small/hard-to-tap map regions (Task 7).
+// Compact tappable name list for small/hard-to-tap map regions.
 //
-// On the Task 6 map these regions are true-size and tiny (RI, DE, DC, CT,
-// NJ, VT, NH, MA, PE), so this list is the guaranteed-tappable fallback
-// accepted by the Task 6 acceptance criteria.
+// On the map these regions are true-size and tiny (RI, DE, DC, CT,
+// NJ, VT, NH, MA, PE), so this list is the guaranteed-tappable fallback.
 //
 // Deliberately presentational like RegionMap: it takes each region's current
 // PlateState as props, colors rows per the Game Rules palette, and exposes
-// an onRegionPress(id) callback. Wiring taps into the state engine is a
-// later task — do not add state logic here.
+// an onRegionPress(id) callback. App wires taps into the state engine —
+// do not add state logic here.
 
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";

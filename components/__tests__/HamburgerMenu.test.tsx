@@ -1,4 +1,4 @@
-// Reset High Score sits directly under Reset Trip in the menu (Task 31).
+// Reset High Score sits directly under Reset Trip in the menu.
 
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";

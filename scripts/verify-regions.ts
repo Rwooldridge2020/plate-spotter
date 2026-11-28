@@ -1,4 +1,4 @@
-// Verification script for Task 2 acceptance criteria:
+// Checks the region list:
 // - exactly 61 Region records
 // - no duplicate IDs
 // - IDs and names match the Game Rules & Data list exactly

@@ -1,12 +1,13 @@
-// Map themes (Task 28).
+// Map themes.
 //
 // A theme gives every plate state its fill: either a flat color or a
 // tileable PNG pattern that RegionMap renders as one continuous
 // picture behind the whole map (each region's shape crops the part of
 // the picture behind it). The Default theme is the original Game Rules
-// palette as flat colors. Fall patterns every state with the Task 27
-// images (assets/themes/). This module only defines what themes exist;
-// the picker and persistence are Task 29. Winter patterns every state
+// palette as flat colors. Fall patterns every state with the
+// images in assets/themes/. This module only defines what themes exist;
+// the picker lives in HamburgerMenu and the choice persists with the
+// trip (data/persistence.ts). Winter patterns every state
 // with tiles drawn by scripts/generate-winter-tiles.py.
 
 import type { ImageSourcePropType } from "react-native";

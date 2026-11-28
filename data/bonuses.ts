@@ -1,14 +1,14 @@
-// Hidden bonus change detection (Task 5).
+// Hidden bonus change detection.
 // After every region state change, compares the bonus state before and after
 // and reports which bonuses were newly earned and which were newly lost:
 // the 12 named geographic groups plus the every-10-regions counter.
 // Uses the exact region ID lists and values from the Game Rules & Data page.
 //
-// This module only reports the delta of a single change (for pop-ups in
-// Task 12 and score sync). It never exposes a UI list of bonuses — no
+// This module only reports the delta of a single change (for pop-ups and
+// score sync). It never exposes a UI list of bonuses — no
 // achievement list or progress display may be built on top of it.
 //
-// Task 21 adds diffEnteredGroups: the groups that gained their first
+// diffEnteredGroups reports the groups that gained their first
 // marked region in a change, driving the "[Region name] unlocked"
 // pop-ups. Like everything here it is derived from the before/after
 // states, so a fully cleared group re-fires when re-entered.
@@ -89,7 +89,7 @@ export function diffBonuses(
 }
 
 /**
- * Task 21: the bonus groups "entered" by a change — groups that had no
+ * The bonus groups "entered" by a change — groups that had no
  * marked region before the change and at least one after it. A region
  * counts as marked with at least one plate (car and/or truck), the
  * same definition the score engine uses. Groups keep BONUS_GROUPS

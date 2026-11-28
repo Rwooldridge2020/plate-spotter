@@ -1,4 +1,4 @@
-// Verification script for Task 6 acceptance criteria:
+// Checks the map path data:
 // - every one of the 61 region IDs from data/regions.ts has map path data
 // - no duplicate, missing, or extra IDs in the map registry
 // - every entry has at least one non-empty SVG path

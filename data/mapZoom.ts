@@ -1,4 +1,4 @@
-// Zoom state math for the Map view (Task 24: Google Maps-style + / -
+// Zoom state math for the Map view (Google Maps-style + / -
 // buttons with drag-to-pan). Pure functions, no React — the zoom is a
 // scale + translation applied to the whole map inside its SVG frame,
 // in viewBox units: a map point p renders at (tx + scale * p.x,

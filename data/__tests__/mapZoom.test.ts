@@ -1,4 +1,4 @@
-// Tests for the Map view zoom math (data/mapZoom.ts, Task 24).
+// Tests for the Map view zoom math (data/mapZoom.ts).
 
 import {
   IDENTITY_ZOOM,

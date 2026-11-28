@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract real SVG path data for the Plate Spotter map (Task 6 rework).
+"""Extract real SVG path data for the Plate Spotter map.
 
 Reads BlankMap-USA-states-Canada-provinces.svg (Wikimedia Commons, public
 domain) from the project root and regenerates data/mapPaths.ts with
@@ -83,7 +83,7 @@ def main() -> None:
     if missing or extra:
         sys.exit(f"ID mismatch — missing: {missing}, extra: {extra}")
 
-    header = """// SVG path data for the Plate Spotter map (Task 6).
+    header = """// SVG path data for the Plate Spotter map.
 //
 // SOURCE: real geography extracted from "BlankMap-USA-states-Canada-provinces.svg"
 // (Wikimedia Commons, public domain) via scripts/extract-map-paths.py.
@@ -96,7 +96,7 @@ def main() -> None:
 //   their path data below is in TRUE geographic position.
 // - Small Northeast states (RI, DE, DC, CT, NJ, VT, NH, MA) are TRUE SIZE and
 //   therefore tiny — this is acceptable per the acceptance criteria ("or are
-//   explicitly handled via the compact list instead", Task 7), which remains
+//   explicitly handled via the compact list instead"), which remains
 //   the guaranteed-tappable fallback for the tiniest regions. DC is drawn
 //   last (on top of Maryland) as before.
 //

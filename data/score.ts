@@ -1,4 +1,4 @@
-// Score calculation engine (Task 4).
+// Score calculation engine.
 // The score is ALWAYS derived from what's on screen — never an accumulating
 // ledger. computeScore recomputes the Current Trip score from scratch from
 // the full set of region states:
@@ -32,7 +32,7 @@ export function countUniqueMarkedRegions(regions: readonly Region[]): number {
 
 /**
  * Bonus groups currently complete: every listed region has at least one
- * plate marked. Used by the score engine and by bonus detection (Task 5).
+ * plate marked. Used by the score engine and by bonus detection.
  */
 export function getCompletedBonusGroups(
   regions: readonly Region[]

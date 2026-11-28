@@ -1,4 +1,4 @@
-// Reset Trip and Reset High Score (Task 31).
+// Reset Trip and Reset High Score.
 // Cancel keeps the snapshot and the saved record. Confirm applies one
 // action: high score back to its starting value with the trip untouched,
 // or the trip cleared with the high score untouched. The confirmed

@@ -1,4 +1,4 @@
-// Unit tests for bonus-region entry detection (Task 21).
+// Unit tests for bonus-region entry detection.
 // diffEnteredGroups reports the bonus groups that gained their first
 // marked region in a change — the "[Region name] unlocked" pop-ups.
 

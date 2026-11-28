@@ -1,4 +1,4 @@
-// Local persistence format (Task 14).
+// Local persistence format.
 //
 // Everything worth keeping across an app restart is the High Score plus
 // each region's current PlateState. Current Trip score, unique region
@@ -20,7 +20,7 @@ export interface PersistedData {
   highScore: number;
   /** PlateState per region ID; regions at "unseen" may be omitted. */
   regionStates: Record<string, PlateState>;
-  /** Active map theme id (Task 29). Absent in saves from before
+  /** Active map theme id. Absent in saves from before
    *  themes existed; those load as the Default theme. */
   themeId?: string;
 }

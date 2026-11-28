@@ -1,4 +1,4 @@
-// Unit tests for the score calculation engine (Task 4).
+// Unit tests for the score calculation engine.
 // Score is always derived from what's on screen:
 //   10 per marked plate type per region,
 //   +20 every time unique marked regions reach a multiple of 10,

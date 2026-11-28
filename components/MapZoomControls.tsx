@@ -1,4 +1,4 @@
-// Google Maps-style + / - zoom buttons for the Map view (Task 24).
+// Google Maps-style + / - zoom buttons for the Map view.
 // Presentational: App owns the zoom state and passes handlers in.
 // Rendered as a small white stacked pair, bottom-right of the map;
 // a button greys out when its zoom limit is reached.

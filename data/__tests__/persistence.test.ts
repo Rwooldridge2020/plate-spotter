@@ -1,4 +1,4 @@
-// Tests for the local persistence format (Task 14).
+// Tests for the local persistence format.
 // Covers the serialize/parse round trip, defensive parsing of corrupt
 // or foreign data, and rebuilding full Region records from saved states.
 
@@ -25,7 +25,7 @@ describe("serialize/parse round trip", () => {
     expect(parsePersisted(serializePersisted(data))).toEqual(data);
   });
 
-  // Task 29: the active theme id rides along in the same record.
+  // The active theme id rides along in the same record.
   it("restores the theme id", () => {
     const data: PersistedData = {
       highScore: 10,

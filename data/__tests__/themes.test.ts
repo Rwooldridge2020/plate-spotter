@@ -1,4 +1,4 @@
-// Task 28: theme definitions — every theme covers all four plate
+// Theme definitions — every theme covers all four plate
 // states, the Default theme is exactly the Game Rules palette as flat
 // colors, and Fall and Winter pattern every state with a distinct image
 // asset.

@@ -1,6 +1,6 @@
 # Theme pattern tiles
 
-One tileable PNG per plate state for each patterned theme (Task 27/28).
+One tileable PNG per plate state for each patterned theme.
 RegionMap renders a theme's tiles as one continuous picture behind the
 whole map; each region's shape crops the part behind it.
 

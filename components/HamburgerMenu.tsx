@@ -1,9 +1,8 @@
-// Minimal hamburger menu (Task 15; Share entry added by Task 16).
+// Minimal hamburger menu.
 //
 // A ☰ button for the top bar with a small dropdown: Reset Trip, Reset
-// High Score (Task 31, directly under Reset Trip), Share Map, an About
-// / How Scoring Works entry, and a Theme entry. Task 29 made Theme
-// functional: it expands in place to list the themes, and picking one
+// High Score, Share Map, an About / How Scoring Works entry, and a
+// Theme entry. Theme expands in place to list the themes, and picking one
 // applies it immediately (App owns the theme state). The dropdown is
 // anchored to the button and floats above the screen content; App
 // renders a backdrop that closes it on any outside tap. This component
@@ -29,11 +28,11 @@ export interface HamburgerMenuProps {
   onShare: () => void;
   /** Closes the dropdown, then opens the About screen. */
   onAbout: () => void;
-  /** Task 29: themes the picker lists. */
+  /** Themes the picker lists. */
   themes: MapTheme[];
-  /** Task 29: the currently active theme's id (checkmarked). */
+  /** The currently active theme's id (checkmarked). */
   activeThemeId: string;
-  /** Task 29: closes the dropdown, then applies the chosen theme. */
+  /** Closes the dropdown, then applies the chosen theme. */
   onSelectTheme: (id: string) => void;
 }
 

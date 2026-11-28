@@ -1,4 +1,4 @@
-// Hidden achievement bonus group definitions (Task 4).
+// Hidden achievement bonus group definitions.
 // Source of truth: Game Rules & Data page in Notion. These lists, point
 // values, and pop-up texts are copied exactly from that page — never invent
 // scoring, colors, or region lists. If a number here ever conflicts with the

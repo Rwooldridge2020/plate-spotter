@@ -1,4 +1,4 @@
-// Trip/Score panel (Task 11; Reset Trip button added by Task 13).
+// Trip/Score panel.
 //
 // Shows Current Trip score, High Score, the unique region count this
 // trip, and a next-milestone indicator for the count-based every-10

@@ -1,14 +1,14 @@
-// Presentational SVG map of all 61 Plate Spotter regions (Task 6).
+// Presentational SVG map of all 61 Plate Spotter regions.
 //
 // This component is deliberately stateless: it takes each region's current
 // PlateState as props, colors shapes per the Game Rules palette, and exposes
-// an onRegionPress(id) callback. Wiring taps into the state engine is
-// Task 8's job — do not add state logic here.
+// an onRegionPress(id) callback. App wires taps into the state engine —
+// do not add state logic here.
 //
 // Colors (Game Rules & Data, source of truth):
 //   unseen -> neutral light gray, car -> red, truck -> blue, both -> purple
 //
-// Task 28: fills come from the active theme (data/themes.ts). A theme
+// Fills come from the active theme (data/themes.ts). A theme
 // fill is a flat color or a PNG pattern; patterns are SVG <Pattern>
 // fills in userSpaceOnUse, i.e. one continuous tiled picture behind the
 // whole map — each region's shape crops the part behind it, and the
@@ -52,27 +52,26 @@ export interface RegionMapProps {
   /** Called with the region ID when its shape is tapped. */
   onRegionPress: (id: string) => void;
   /**
-   * Task 24: zoom applied to the whole map (scale + translation in
+   * Zoom applied to the whole map (scale + translation in
    * viewBox units, computed by data/mapZoom.ts). Defaults to the full
    * map. Still purely presentational — App owns the zoom state.
    */
   zoom?: MapZoom;
-  /** Task 28: the active theme supplying every state's fill. */
+  /** The active theme supplying every state's fill. */
   theme?: MapTheme;
   /** Optional explicit size; defaults to filling the parent. */
   width?: number | string;
   height?: number | string;
 }
 
-// Alaska/Hawaii insets (per Ryan's layout, revised 2026-10-20 for
-// Task 20: each inset sits in its own bordered box on the right side of
-// the map, out in the Atlantic — the band below the mainland stays
-// clear for Mexican states later). AK in true position overlaps
+// Alaska/Hawaii insets. Each inset sits in its own bordered box on the
+// right side of the map, out in the Atlantic (the band below the
+// mainland stays clear for Mexican states later). AK in true position overlaps
 // Canada's band and HI is a tiny sliver, so both are repositioned and
 // scaled. For source bbox (x1,y1)-(x2,y2), scale s, target top-left
 // (tx,ty): transform = translate(tx - s*x1, ty - s*y1) scale(s).
 //   AK: source bbox (542,165)-(1115,772), s=0.5  -> ~287x304 at (2098,1190)
-//       (Task 20: enlarged to about the size of Texas, ~283x301)
+//       (enlarged to about the size of Texas, ~283x301)
 //   HI: source bbox (1,1202)-(86,1355),   s=1.3  -> ~111x199 at (2186,1551)
 // Each shape is centered in its box (INSET_BOXES below). The viewBox
 // extends to x=2460 (past the data edge) so the boxes sit in open
@@ -110,7 +109,7 @@ export function RegionMap({
     return fill.kind === "pattern" ? `url(#${patternId(state)})` : fill.color;
   };
 
-  // Task 24: one transform on a wrapper group zooms the whole map —
+  // One transform on a wrapper group zooms the whole map —
   // mainland, inset boxes, and all. Hit-testing follows the transform,
   // so taps keep landing on the right region at any zoom level.
   const zoomTransform =

@@ -1,8 +1,8 @@
-// Hidden bonus pop-up (Task 12).
+// Hidden bonus pop-up.
 //
 // A brief toast shown only when a bonus is newly earned, carrying the
 // exact text from the Game Rules & Data page (supplied by App via the
-// Task 5 bonus detection). App controls how long it stays up; this
+// bonus detection in data/bonuses.ts). App controls how long it stays up; this
 // component just renders it. It never blocks interaction
 // (pointerEvents="none"), nothing is shown when a bonus is lost, and
 // there is no persistent achievement list anywhere in the UI.

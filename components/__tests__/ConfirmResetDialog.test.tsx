@@ -1,4 +1,4 @@
-// The shared confirm dialog (Task 31). Cancel and Reset are the two
+// The shared confirm dialog. Cancel and Reset are the two
 // paths; each fires only its own callback. Reset Trip and Reset High
 // Score both use this dialog.
 

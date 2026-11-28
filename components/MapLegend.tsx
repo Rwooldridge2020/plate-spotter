@@ -1,4 +1,4 @@
-// Color key for the map (Task 19).
+// Color key for the map.
 //
 // A static legend shown in Map view directly below the map and above the
 // compact state list, so players can see what each plate color means:
@@ -7,7 +7,7 @@
 // map itself uses — so the key can never drift from the map. Purely
 // presentational: no state, no presses.
 //
-// Task 28: swatches show the active theme's fills — a pattern swatch is
+// Swatches show the active theme's fills — a pattern swatch is
 // a small crop of that state's theme image.
 
 import React from "react";

@@ -1,4 +1,4 @@
-// About / How Scoring Works screen (Task 15).
+// About / How Scoring Works screen.
 //
 // A plain-language summary of the rules. Every fact here comes from the
 // Game Rules & Data page — nothing is invented. The hidden bonus groups

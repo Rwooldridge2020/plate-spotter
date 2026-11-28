@@ -1,4 +1,4 @@
-// AsyncStorage backing for local persistence (Task 14).
+// AsyncStorage backing for local persistence.
 // Fully on-device — no network calls anywhere. The persisted format and
 // its validation live in data/persistence.ts; these are thin wrappers.
 

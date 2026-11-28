@@ -1,4 +1,4 @@
-// Reset Trip and Reset High Score (Task 31).
+// Reset Trip and Reset High Score.
 //
 // Both actions confirm first. Cancel returns the same snapshot, so
 // nothing is written and the saved record stays as it is. Confirm

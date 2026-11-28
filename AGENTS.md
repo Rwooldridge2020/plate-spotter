@@ -7,6 +7,7 @@ Offline-only Expo / React Native (TypeScript) game. After install it makes no ne
 There is one screen. `index.ts` registers `App.tsx` as the root component. This project does not use Expo Router, and there is no `src/app/` tree.
 
 - `App.tsx` — trip state, Map/List toggle, score panel, bonus pop-ups, local persistence, share, and the theme picker.
+- `share/` — web-only map image capture and sharing (native uses view-shot + expo-sharing in `App.tsx`).
 - `components/` — presentational UI (map, lists, score, menu, about, pop-ups, zoom).
 - `data/` — the 61 regions, tap cycle, score, hidden bonuses, themes, map geometry, zoom, and the AsyncStorage format. Jest tests live in `data/__tests__/`.
 - `assets/` — app icons and theme pattern PNGs.

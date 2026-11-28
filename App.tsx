@@ -1,62 +1,25 @@
 // Plate Spotter app root.
-// Task 8: map taps wired to the state engine.
-// Task 10: Map/List toggle in the top bar.
-// Task 11: Trip/Score panel (Current Trip + High Score).
-// Task 12: hidden bonus pop-up notifications.
-// Task 13: Reset Trip (full reset to gray, High Score unchanged).
-// Task 14: local persistence via AsyncStorage.
-// Task 15: hamburger menu (Reset Trip, About, theme placeholder).
-// Task 16: Share Map — view-shot capture of the map with a Current Trip
-// score badge overlaid (badge renders only during capture), shared as a
-// PNG through expo-sharing's native share sheet.
-// Task 25: Share image reworked — the capture now shows the full map
-// with a stats footer below it (Current Trip points + regions spotted)
-// instead of the Task 16 badge overlaid on the map. The footer renders
-// only during capture, so it exists only in the shared image.
-// Task 28: map fills come from the active theme (data/themes.ts) —
-// flat colors (Default) or tiled PNG patterns (Fall, Winter). The theme picker
-// and persistence arrive in Task 29.
-// Task 26: count text uses the singular at exactly 1 ("1 region
-// spotted", "1 State") in the share footer, the fallback share text,
-// and the milestone pop-up template.
-// Task 29: the hamburger menu's Theme entry opens a theme picker;
-// switching applies live (no trip reset) and the choice persists.
-// Task 18: light haptic tap feedback via expo-haptics; no sound.
-// Task 19: color key below the map, above the compact state list.
-// Task 24: Google Maps-style + / - zoom buttons on the map, with
-// drag-to-pan while zoomed in (data/mapZoom.ts owns the math).
-// Task 21: "[Region name] unlocked" pop-up when a tap enters a bonus
-// region for the first time since the trip started or was reset.
-// Task 31: Reset High Score in the hamburger menu, directly under
-// Reset Trip. Reset Trip and Reset High Score both ask for
-// confirmation (Cancel leaves everything as it is; Reset applies
-// that action only).
 //
-// App owns the trip's region state. Every tap — on the SVG map, the
-// compact list, or the full list — routes through advanceRegion
-// (data/tapCycle.ts), and the new PlateState flows straight back down as
-// props, so colors update live with no confirmation step. The region
-// state lives above the Map/List switch, so toggling views never loses
-// or resets it; both views always reflect the same underlying data.
-// Scores are derived from the region state on every render via the
-// score engine (data/score.ts) — never accumulated. High Score is kept
-// separately: a tap raises it when the Current Trip passes it. Reset
-// Trip does not touch it. Reset High Score sets it back to 0 and
-// leaves the trip alone; that 0 is what gets saved. Each tap also runs
-// bonus detection (data/bonuses.ts): newly earned bonuses queue a brief
-// pop-up with the exact Game Rules text; lost bonuses show nothing.
-// Reset Trip and Reset High Score both open the same confirm dialog
-// first. After Reset, a trip reset restores every region to unseen
-// (score and count derive back to 0, bonuses become earnable again)
-// and clears queued pop-ups; High Score is untouched. A high-score
-// reset sets High Score back to 0 and does not change marked regions.
-// Cancel writes nothing. State is persisted locally with
-// AsyncStorage after every change (data/storage.ts) and restored on
-// launch, so the trip and High Score survive a full app restart.
-// Share Map (hamburger menu) captures the map on-device with
-// react-native-view-shot — a stats footer (Task 25) renders below the
-// map only during the capture — and opens the native share sheet via
-// expo-sharing; from List view it switches to Map first. No upload.
+// App owns the trip's region state, High Score, theme, and map zoom.
+// Every tap — on the SVG map, the compact list, or the full list —
+// routes through advanceRegion (data/tapCycle.ts), and the new
+// PlateState flows straight back down as props. The region state lives
+// above the Map/List switch, so toggling views never loses it.
+//
+// Scores are derived from the region state on every render
+// (data/score.ts), never accumulated. High Score rises only when a tap
+// takes the Current Trip past it. Each tap also runs bonus detection
+// (data/bonuses.ts): newly earned bonuses and first entries into a
+// bonus region queue a brief pop-up; lost bonuses show nothing.
+//
+// Reset Trip and Reset High Score both confirm first (data/reset.ts).
+// State is saved with AsyncStorage after every change (data/storage.ts)
+// and restored on launch.
+//
+// Share Map captures the full map with a stats footer below it (shown
+// only during the capture) and opens the share sheet — view-shot +
+// expo-sharing on native, share/webShare.ts on web. From List view it
+// switches to Map first. No upload.
 
 import { StatusBar } from "expo-status-bar";
 import * as Haptics from "expo-haptics";
@@ -73,6 +36,7 @@ import {
   View,
 } from "react-native";
 import { captureRef } from "react-native-view-shot";
+import { captureMapImageOnWeb, shareFileOnWeb } from "./share/webShare";
 import { AboutScreen } from "./components/AboutScreen";
 import { BonusPopup } from "./components/BonusPopup";
 import { ConfirmResetDialog } from "./components/ConfirmResetDialog";
@@ -114,134 +78,9 @@ type ViewMode = "map" | "list";
 /** How long each bonus pop-up stays on screen. */
 const POPUP_DURATION_MS = 3000;
 
-/** "1 region" / "2 regions" — singular only for exactly 1 (Task 26). */
+/** "1 region" / "2 regions" — singular only for exactly 1. */
 function counted(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
-}
-
-/** Reads a Blob as a data URL (web-only helper). */
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-}
-
-/** Loads an image element from a URL and waits for it (web-only). */
-function loadImageElement(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("share image failed to load"));
-    image.src = src;
-  });
-}
-
-/**
- * Web-only map capture. view-shot's web backend (html2canvas) drops
- * SVG <pattern> fills, so a themed map exported as a blank outline.
- * Instead, the PNG is built from the map's own live SVG: the node is
- * cloned, its pattern images are inlined as data URIs (an SVG used as
- * an <img> may not load external resources), and the clone is drawn
- * to a canvas over a white background with the stats footer band
- * drawn below it — the same composition the native capture produces
- * with the footer View. Only called when Platform.OS === "web".
- */
-async function captureMapImageOnWeb(
-  container: unknown,
-  footerText: string
-): Promise<File> {
-  const root = container as HTMLElement | null;
-  const svg = root?.querySelector("svg");
-  if (!svg) {
-    throw new Error("map SVG not found");
-  }
-  const rect = svg.getBoundingClientRect();
-  const scale = 2;
-  const width = Math.max(1, Math.round(rect.width * scale));
-  const mapHeight = Math.max(1, Math.round(rect.height * scale));
-  const footerHeight = Math.round(width * 0.11);
-
-  const clone = svg.cloneNode(true) as SVGSVGElement;
-  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  clone.setAttribute("width", String(width));
-  clone.setAttribute("height", String(mapHeight));
-  for (const image of Array.from(clone.querySelectorAll("image"))) {
-    const href =
-      image.getAttribute("href") ?? image.getAttribute("xlink:href");
-    if (href && !href.startsWith("data:")) {
-      const blob = await (await fetch(href)).blob();
-      const dataUrl = await blobToDataUrl(blob);
-      image.setAttribute("href", dataUrl);
-      image.removeAttribute("xlink:href");
-    }
-  }
-
-  const svgUrl = URL.createObjectURL(
-    new Blob([new XMLSerializer().serializeToString(clone)], {
-      type: "image/svg+xml;charset=utf-8",
-    })
-  );
-  try {
-    const drawn = await loadImageElement(svgUrl);
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = mapHeight + footerHeight;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      throw new Error("canvas is not available");
-    }
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(drawn, 0, 0, width, mapHeight);
-    ctx.fillStyle = "#CCCCCC";
-    ctx.fillRect(0, mapHeight, canvas.width, Math.max(1, scale));
-    ctx.fillStyle = "#333333";
-    ctx.font = `bold ${Math.round(width * 0.04)}px sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(footerText, canvas.width / 2, mapHeight + footerHeight / 2);
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/png")
-    );
-    if (!blob) {
-      throw new Error("canvas produced no image");
-    }
-    return new File([blob], "plate-spotter-map.png", { type: "image/png" });
-  } finally {
-    URL.revokeObjectURL(svgUrl);
-  }
-}
-
-/**
- * Web-only image sharing. expo-sharing cannot share files on web (its
- * shareAsync passes the image to navigator.share as a `url`, which
- * browsers reject), so the PNG File is shared through the Web Share
- * API. Where the browser cannot share files (older Safari, some
- * desktops), the image is handed over as a download instead — still
- * an image, never a text share.
- */
-async function shareFileOnWeb(file: File): Promise<void> {
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: "Plate Spotter map" });
-    } catch (error) {
-      // The user dismissing the share sheet is not a failure.
-      if (error instanceof Error && error.name === "AbortError") return;
-      throw error;
-    }
-    return;
-  }
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "plate-spotter-map.png";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
 }
 
 export default function App() {
@@ -255,17 +94,17 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [aboutVisible, setAboutVisible] = useState(false);
-  // Task 28: the active map theme. Task 29: the picker (hamburger
+  // The active map theme. The picker (hamburger
   // menu) sets it and it persists with the rest of the save data.
   const [theme, setTheme] = useState<MapTheme>(DEFAULT_THEME);
-  // Task 16: the map container is the view-shot capture target; the
-  // Task 25 stats footer renders only while a capture is in flight,
+  // The map container is the view-shot capture target; the
+  // stats footer renders only while a capture is in flight,
   // and a share requested from List view is deferred until the Map is
   // on screen.
   const mapCaptureRef = useRef<ComponentRef<typeof View>>(null);
   const [capturing, setCapturing] = useState(false);
   const pendingShareRef = useRef(false);
-  // Task 24: map zoom state (buttons + drag-to-pan). The pan responder
+  // Map zoom state (buttons + drag-to-pan). The pan responder
   // is created once, so it reads the live zoom and the map's on-screen
   // size through refs.
   const [mapZoom, setMapZoom] = useState<MapZoom>(IDENTITY_ZOOM);
@@ -370,7 +209,7 @@ export default function App() {
   const handleRegionPress = (id: string) => {
     const region = regions[id];
     if (!region) return;
-    // Task 18: light haptic on every region tap, no sound. expo-haptics
+    // Light haptic on every region tap, no sound. expo-haptics
     // uses the platform's standard light-impact API (Taptic Engine on
     // iOS, Vibrator on Android, Vibration API on web — a no-op where
     // the browser doesn't support it). Every tap in every view routes
@@ -390,7 +229,7 @@ export default function App() {
     // reset, and not from restoring a saved trip.
     setHighScore((prev) => raiseHighScore(prev, nextScore));
     const messages = [
-      // Task 21: first entry into a bonus region announces itself
+      // First entry into a bonus region announces itself
       // before any bonus the same tap may have earned.
       ...diffEnteredGroups(regionList, nextList).map(
         (group) => `${group.name} unlocked`
@@ -442,7 +281,7 @@ export default function App() {
     setAboutVisible(true);
   };
 
-  // Task 29: switching themes re-skins the map in place — regions,
+  // Switching themes re-skins the map in place — regions,
   // score, and zoom are untouched — and the save effect above stores
   // the choice for the next launch.
   const handleMenuSelectTheme = (id: string) => {
@@ -450,10 +289,10 @@ export default function App() {
     setTheme(themeById(id));
   };
 
-  // Task 16: capture the map (Task 25 stats footer visible only for
+  // Capture the map (stats footer visible only for
   // the capture) and open the native share sheet with the PNG. Fully
   // on-device.
-  // Task 24: the capture always shows the full map — the current zoom
+  // The capture always shows the full map — the current zoom
   // is parked for the shot and restored afterwards, and the zoom
   // buttons never render while capturing.
   const shareMap = async () => {
@@ -730,7 +569,7 @@ const styles = StyleSheet.create({
     right: 12,
     bottom: 12,
   },
-  // Task 25: footer strip captured below the map in the shared image.
+  // Footer strip captured below the map in the shared image.
   shareFooter: {
     backgroundColor: "#FFFFFF",
     borderTopWidth: 1,

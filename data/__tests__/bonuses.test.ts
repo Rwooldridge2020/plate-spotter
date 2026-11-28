@@ -1,4 +1,4 @@
-// Unit tests for hidden bonus change detection (Task 5).
+// Unit tests for hidden bonus change detection.
 // After each region state change, diffBonuses reports which of the 12 named
 // bonus groups and which every-10 milestones were newly earned or lost.
 

@@ -37,6 +37,11 @@ import {
 } from "react-native";
 import { captureRef } from "react-native-view-shot";
 import { captureMapImageOnWeb, shareFileOnWeb } from "./share/webShare";
+import {
+  SafeAreaProvider,
+  initialWindowMetrics,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { AboutScreen } from "./components/AboutScreen";
 import { BonusPopup } from "./components/BonusPopup";
 import { ConfirmResetDialog } from "./components/ConfirmResetDialog";
@@ -75,6 +80,12 @@ import { DEFAULT_THEME, THEMES, themeById, type MapTheme } from "./data/themes";
 
 type ViewMode = "map" | "list";
 
+/**
+ * Smallest gap above the top bar. On devices whose status bar, notch
+ * or Dynamic Island is taller, the top bar moves down to clear it.
+ */
+const TOP_BAR_MIN_MARGIN = 48;
+
 /** How long each bonus pop-up stays on screen. */
 const POPUP_DURATION_MS = 3000;
 
@@ -83,7 +94,8 @@ function counted(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-export default function App() {
+function PlateSpotter() {
+  const insets = useSafeAreaInsets();
   const [regions, setRegions] =
     useState<Record<string, Region>>(freshRegionMap);
   const [view, setView] = useState<ViewMode>("map");
@@ -353,7 +365,7 @@ export default function App() {
     setMenuOpen(false);
     if (view !== "map") {
       // The capture needs the map on screen: switch first, share once
-      // the Map view has rendered (see the effect below).
+      // the Map view has been laid out (handleMapLayout below).
       pendingShareRef.current = true;
       setView("map");
       return;
@@ -361,16 +373,14 @@ export default function App() {
     void shareMap();
   };
 
-  // Completes a Share requested from List view once the Map is showing.
-  useEffect(() => {
-    if (view !== "map" || !pendingShareRef.current) return;
+  // Completes a Share requested from List view. The map container's
+  // first layout after the switch means it is mounted and sized;
+  // shareMap then waits two more frames before capturing.
+  const handleMapLayout = () => {
+    if (!pendingShareRef.current) return;
     pendingShareRef.current = false;
-    const timer = setTimeout(() => void shareMap(), 400);
-    return () => clearTimeout(timer);
-    // shareMap is intentionally re-created per render; the share is
-    // triggered by the view change only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view]);
+    void shareMap();
+  };
 
   const confirmation =
     pendingReset === null ? null : resetConfirmation(pendingReset);
@@ -384,7 +394,12 @@ export default function App() {
           accessibilityLabel="Close menu"
         />
       )}
-      <View style={styles.topBar}>
+      <View
+        style={[
+          styles.topBar,
+          { marginTop: Math.max(TOP_BAR_MIN_MARGIN, insets.top + 8) },
+        ]}
+      >
         <View style={styles.topBarLeft}>
           <HamburgerMenu
             open={menuOpen}
@@ -433,7 +448,12 @@ export default function App() {
       <View style={styles.body}>
         {view === "map" ? (
           <>
-            <View style={styles.map} ref={mapCaptureRef} collapsable={false}>
+            <View
+              style={styles.map}
+              ref={mapCaptureRef}
+              collapsable={false}
+              onLayout={handleMapLayout}
+            >
               <View
                 style={styles.mapArea}
                 onLayout={(event) => {
@@ -503,6 +523,17 @@ export default function App() {
   );
 }
 
+// The provider measures the device's safe area (status bar, notch,
+// Dynamic Island). initialWindowMetrics lets the first frame render
+// with the right insets instead of waiting for a measurement.
+export default function App() {
+  return (
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <PlateSpotter />
+    </SafeAreaProvider>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -524,7 +555,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    marginTop: 48,
     marginBottom: 8,
     zIndex: 30,
   },

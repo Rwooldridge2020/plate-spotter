@@ -91,6 +91,12 @@ const INSET_BOXES: Record<
   HI: { x: 2080, y: 1536, width: 323, height: 228 },
 };
 
+// Draw order for the regions. DC's square sits on top of Maryland, so
+// it is drawn last.
+const ORDERED_REGION_IDS = Object.keys(REGION_PATHS).sort((a, b) =>
+  a === "DC" ? 1 : b === "DC" ? -1 : 0
+);
+
 export function RegionMap({
   regionStates,
   onRegionPress,
@@ -99,11 +105,6 @@ export function RegionMap({
   width = "100%",
   height = "100%",
 }: RegionMapProps) {
-  // DC's square sits on top of Maryland — draw it last.
-  const orderedIds = Object.keys(REGION_PATHS).sort((a, b) =>
-    a === "DC" ? 1 : b === "DC" ? -1 : 0
-  );
-
   const fillFor = (state: PlateState): string => {
     const fill = theme.fills[state];
     return fill.kind === "pattern" ? `url(#${patternId(state)})` : fill.color;
@@ -145,7 +146,7 @@ export function RegionMap({
         })}
       </Defs>
       <G transform={zoomTransform}>
-        {orderedIds.map((id) => {
+        {ORDERED_REGION_IDS.map((id) => {
           const paths = REGION_PATHS[id].map((d, i) => (
             <Path
               key={`${id}-${i}`}

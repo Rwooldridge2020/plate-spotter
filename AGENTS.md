@@ -39,8 +39,6 @@ The installed Expo SDK is the `expo` version in `package.json`. Before calling a
 
   GitHub Actions runs the same four commands on pull requests into `main` and on pushes to `main` (`.github/workflows/ci.yml`). The workflow uses Node LTS, `npm ci` with the npm cache, and no secrets. It does not deploy.
 
-- Commit messages use the format `Task N: description`, where N is the task's Order in the Notion Tasks database.
-
 ## Leave these alone unless a task says otherwise
 
 - `app.json` has no `ios.bundleIdentifier` and no `android.package`. Do not add them as part of a rename; that would mint a new native app identity.

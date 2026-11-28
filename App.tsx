@@ -514,7 +514,7 @@ export default function App() {
     setMenuOpen(false);
     if (view !== "map") {
       // The capture needs the map on screen: switch first, share once
-      // the Map view has rendered (see the effect below).
+      // the Map view has been laid out (handleMapLayout below).
       pendingShareRef.current = true;
       setView("map");
       return;
@@ -522,16 +522,14 @@ export default function App() {
     void shareMap();
   };
 
-  // Completes a Share requested from List view once the Map is showing.
-  useEffect(() => {
-    if (view !== "map" || !pendingShareRef.current) return;
+  // Completes a Share requested from List view. The map container's
+  // first layout after the switch means it is mounted and sized;
+  // shareMap then waits two more frames before capturing.
+  const handleMapLayout = () => {
+    if (!pendingShareRef.current) return;
     pendingShareRef.current = false;
-    const timer = setTimeout(() => void shareMap(), 400);
-    return () => clearTimeout(timer);
-    // shareMap is intentionally re-created per render; the share is
-    // triggered by the view change only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view]);
+    void shareMap();
+  };
 
   const confirmation =
     pendingReset === null ? null : resetConfirmation(pendingReset);
@@ -594,7 +592,12 @@ export default function App() {
       <View style={styles.body}>
         {view === "map" ? (
           <>
-            <View style={styles.map} ref={mapCaptureRef} collapsable={false}>
+            <View
+              style={styles.map}
+              ref={mapCaptureRef}
+              collapsable={false}
+              onLayout={handleMapLayout}
+            >
               <View
                 style={styles.mapArea}
                 onLayout={(event) => {

@@ -23,20 +23,6 @@ import { DEFAULT_THEME, type MapTheme } from "../data/themes";
 
 const PLATE_STATES: PlateState[] = ["unseen", "car", "truck", "both"];
 
-function defaultColor(state: PlateState): string {
-  const fill = DEFAULT_THEME.fills[state];
-  return fill.kind === "color" ? fill.color : "#D5D5D5";
-}
-
-// The Default theme's flat colors — the Game Rules palette. List views
-// keep using these as their state dots under every theme.
-export const STATE_COLORS: Record<PlateState, string> = {
-  unseen: defaultColor("unseen"),
-  car: defaultColor("car"),
-  truck: defaultColor("truck"),
-  both: defaultColor("both"),
-};
-
 // Pattern tile size in viewBox units. The theme PNGs are 512x763
 // (portrait), so the tile keeps that aspect: 240x358. One tile is
 // about as wide as Texas, so big regions show roughly one picture and

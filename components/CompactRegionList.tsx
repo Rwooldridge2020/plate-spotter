@@ -4,7 +4,7 @@
 // NJ, VT, NH, MA, PE), so this list is the guaranteed-tappable fallback.
 //
 // Deliberately presentational like RegionMap: it takes each region's current
-// PlateState as props, colors rows per the Game Rules palette, and exposes
+// PlateState as props, shows each row's state dot in the active theme, and exposes
 // an onRegionPress(id) callback. App wires taps into the state engine —
 // do not add state logic here.
 
@@ -12,7 +12,8 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { PlateState } from "../data/regions";
 import { REGIONS } from "../data/regions";
-import { STATE_COLORS } from "./RegionMap";
+import { DEFAULT_THEME, type MapTheme } from "../data/themes";
+import { StateSwatch } from "./StateSwatch";
 
 // IDs of regions too small to tap reliably on the map, in rough
 // north-to-south geographic order (PE last — it's Canadian).
@@ -33,6 +34,8 @@ export interface CompactRegionListProps {
   regionStates: Record<string, PlateState>;
   /** Called with the region ID when its row is tapped. */
   onRegionPress: (id: string) => void;
+  /** The active theme; each row's dot shows that state's theme fill. */
+  theme?: MapTheme;
 }
 
 const regionNameById: Record<string, string> = Object.fromEntries(
@@ -42,6 +45,7 @@ const regionNameById: Record<string, string> = Object.fromEntries(
 export function CompactRegionList({
   regionStates,
   onRegionPress,
+  theme = DEFAULT_THEME,
 }: CompactRegionListProps) {
   return (
     <View>
@@ -55,9 +59,7 @@ export function CompactRegionList({
             accessibilityRole="button"
             accessibilityLabel={`${regionNameById[id] ?? id}, ${state}`}
           >
-            <View
-              style={[styles.swatch, { backgroundColor: STATE_COLORS[state] }]}
-            />
+            <StateSwatch theme={theme} state={state} style={styles.swatch} />
             <Text style={styles.name}>{regionNameById[id] ?? id}</Text>
             <Text style={styles.abbr}>{id}</Text>
           </Pressable>

@@ -2,25 +2,29 @@
 //
 // Deliberately presentational like RegionMap and CompactRegionList: it
 // takes each region's current PlateState as props, shows a color indicator
-// matching that state (Game Rules palette via STATE_COLORS), and exposes
+// matching that state in the active theme (StateSwatch), and exposes
 // an onRegionPress(id) callback. App owns the state, so rows tapped here
 // cycle through the same tap-cycle logic and stay in sync with Map View.
 
 import React from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text } from "react-native";
 import { REGIONS, type PlateState, type Region } from "../data/regions";
-import { STATE_COLORS } from "./RegionMap";
+import { DEFAULT_THEME, type MapTheme } from "../data/themes";
+import { StateSwatch } from "./StateSwatch";
 
 export interface RegionListViewProps {
   /** Current PlateState per region ID; missing IDs render as unseen. */
   regionStates: Record<string, PlateState>;
   /** Called with the region ID when its row is tapped. */
   onRegionPress: (id: string) => void;
+  /** The active theme; each row's dot shows that state's theme fill. */
+  theme?: MapTheme;
 }
 
 export function RegionListView({
   regionStates,
   onRegionPress,
+  theme = DEFAULT_THEME,
 }: RegionListViewProps) {
   const renderRow = ({ item }: { item: Region }) => {
     const state: PlateState = regionStates[item.id] ?? "unseen";
@@ -31,9 +35,7 @@ export function RegionListView({
         accessibilityRole="button"
         accessibilityLabel={`${item.name}, ${state}`}
       >
-        <View
-          style={[styles.swatch, { backgroundColor: STATE_COLORS[state] }]}
-        />
+        <StateSwatch theme={theme} state={state} style={styles.swatch} />
         <Text style={styles.name}>{item.name}</Text>
         <Text style={styles.abbr}>{item.id}</Text>
       </Pressable>

@@ -496,6 +496,7 @@ function PlateSpotter() {
               <CompactRegionList
                 regionStates={regionStates}
                 onRegionPress={handleRegionPress}
+                theme={theme}
               />
             </ScrollView>
           </>
@@ -503,6 +504,7 @@ function PlateSpotter() {
           <RegionListView
             regionStates={regionStates}
             onRegionPress={handleRegionPress}
+            theme={theme}
           />
         )}
         <BonusPopup message={popupQueue[0] ?? null} />
